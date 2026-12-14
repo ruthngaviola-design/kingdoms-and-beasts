@@ -14,7 +14,10 @@
 (function(){try{
 const TM={on:true,ver:1,notes:[],battles:new Map()};
 const raceOf=e=>e.race||(e.tribe&&e.tribe.race)||'human';
-const oldOf=e=>!!(e.adult&&(e.lifespan||0)>0&&(e.age||0)/(YEAR*(e.lifespan||1))>.68);
+// how long this person can expect to live, by the same rule the game uses for death from old age
+function lifeYears(e){const T=e.tribe;let y=e.lifespan||0;if(T){y+=(T.era||0)*4+((T.era||0)>=6?14:0)+(T.lists&&T.lists.hospital&&T.lists.hospital.length?10:0)+(T.race==='elf'?120:T.race==='dwarf'?65:0);}
+  const tr=e.traits||[];if(tr.includes('longlived'))y+=20;if(tr.includes('cursed'))y-=12;return Math.max(1,y);}
+const oldOf=e=>!!(e.adult&&(e.lifespan||0)>0&&(e.age||0)/YEAR>.68*lifeYears(e));
 const stageOf=e=>!e.adult?'child':oldOf(e)?'old':'adult';
 function dragonOf(e){try{return (typeof has==='function'&&has(e,'targaryen'))||(typeof isEldian==='function'&&isEldian(e));}catch(er){return false;}}
 const folkOf=e=>{const r=raceOf(e);return r==='elf'?'elf':r==='orc'?'orc':r==='dwarf'?'dwarf':dragonOf(e)?'e':'h';};
@@ -207,7 +210,7 @@ function captainStep(T){if(!T.wars||!T.wars.size||T.capPin)return;const c=T.capt
   if(!best.task||best.task.type!=='war')sendToWar(best);note(best,`Made captain of the ${T.name} army`,'🎖️');}
 
 // ---------- per-person upkeep: a slice of people every tick ----------
-const GOVW={commander:'Made army captain',governor:'Made governor',diplomat:'Made envoy',council:'Joined the council',elder:'Made a tribe elder'};
+const GOVW={commander:'Made army captain',governor:'Made governor',diplomat:'Made diplomat',council:'Joined the council',elder:'Made a tribe elder'};
 function upkeep(e){const L=life(e);if(!L.tr)seedTraits(e,L);const st=stageOf(e);
   if(L.stage!==st){const was=L.stage;L.stage=st;if(was==='child'&&st!=='child')note(e,'Came of age','🌱');else if(was&&st==='old')note(e,'Grew old','🧓');}
   if(st!=='child'&&!L.cls){L.cls=pickClass(e,L);if(L.log.length)note(e,`Became ${/^[aeiou]/i.test(CLS[L.cls][1])?'an':'a'} ${CLS[L.cls][1].toLowerCase()}`,CLS[L.cls][0]);}
@@ -455,7 +458,7 @@ function closePanel(){if(panelEl)panelEl.classList.remove('on');try{if(lastFocus
 const head=(ic,txt)=>`<div class="hd">${ic} <span>Throne Mode · ${esc(txt)}</span><button class="cl" data-tmc aria-label="Close">×</button></div>`;
 function roleOf(e){if(!e)return '';const T=e.tribe,L=life(e);if(e.dead)return 'Died';
   if(T&&T.chief===e)return titleOf(e,T);if(T&&T.heir===e)return 'Heir';
-  const g=L.gov;if(g==='commander')return 'Army captain';if(g==='governor')return 'Governor';if(g==='diplomat')return 'Envoy';if(g==='council')return 'Councillor';if(g==='elder')return 'Elder';
+  const g=L.gov;if(g==='commander')return 'Army captain';if(g==='governor')return 'Governor';if(g==='diplomat')return 'Diplomat';if(g==='council')return 'Councillor';if(g==='elder')return 'Elder';
   if(!e.adult)return e.sex==='F'?'Girl':'Boy';return (L.drafted?'Drafted ':'')+(CLS[L.cls||'worker']||CLS.worker)[1];}
 const RACEW={h:'Human',e:'Dragonblood',elf:'Elf',orc:'Orc',dwarf:'Dwarf'};
 function ageWord(e){const st=stageOf(e),F=e.sex==='F';return st==='child'?(F?'girl':'boy'):st==='old'?(F?'old woman':'old man'):(F?'woman':'man');}
@@ -480,7 +483,7 @@ function members(T){return T.members.filter(m=>m.kind==='human'&&!m.dead);}
 function strength(T){const ms=members(T),ad=ms.filter(m=>m.adult);return {pop:ms.length,war:ad.filter(m=>clsOf(m)==='warrior').length,ad:ad.length};}
 function openCourt(T,n){if(!T||T.dead){if(n&&n.who)openPerson(n.who);return;}const K=T.chief,s=strength(T);
   const council=[];const seen=new Set([K]);const push=(p,rl)=>{if(p&&!p.dead&&!seen.has(p)){seen.add(p);council.push([p,rl]);}};
-  push(T.heir,'Heir');if(K&&K.spouse)push(K.spouse,K.spouse.sex==='F'?'Consort':'Consort');push(T.captain,'Army captain');push(T.governor,'Governor');push(T.diplomat,'Envoy');
+  push(T.heir,'Heir');if(K&&K.spouse)push(K.spouse,K.spouse.sex==='F'?'Consort':'Consort');push(T.captain,'Army captain');push(T.governor,'Governor');push(T.diplomat,'Diplomat');
   for(const c of (T.council||[]))push(c,'Councillor');
   const kids=K?(K.children||[]).filter(c=>c&&!c.dead&&!seen.has(c)).slice(0,6):[];
   const wars=foesOf(T);
@@ -520,16 +523,126 @@ function onPanelChange(ev){const s=ev.target.closest('[data-tmadd]');if(!s||!s.v
   note(e,`Became ${PT[k][1].toLowerCase()} by the gods' hand`,'🧬');openPerson(e);try{updateInspector(true);}catch(er){}}
 
 // ---------- inspector: portrait, class and a way into Throne Mode ----------
+// ---------- person panel: the portrait at the top, one class per person, pixel icons in the game's style ----------
+// Each icon is a 12x12 grid drawn here by hand ('.' = clear); a dark rim is added round it, like the game's other pixel art.
+const ICO={
+pin:[{r:'#a8322a',R:'#e04a3a',w:'#ffd9c8',g:'#8a8a8a'},['....rrrr....','...rRRRRr...','..rRRwwRRr..','..rRwwwwRr..','..rRRwwRRr..','..rRRRRRRr..','...rRRRRr...','....rRRr....','.....rr.....','.....gg.....','.....gg.....','.....gg.....']],
+medal:[{b:'#2a4ea8',B:'#4a7ae0',y:'#b07a1a',Y:'#f2c84a',w:'#fff2b0'},['..bb....bb..','..bBb..bBb..','...bBbbBb...','....bBBb....','.....bb.....','....yyyy....','...yYYYYy...','..yYYwYYYy..','..yYwYYYYy..','..yYYYYYYy..','...yYYYYy...','....yyyy....']],
+book:[{p:'#6a3a1e',P:'#a85a2e',w:'#f4ead0',l:'#9a8a6a'},['............','.pppp..pppp.','pPwwwppwwwPp','pPwllppllwPp','pPwwwppwwwPp','pPwllppllwPp','pPwwwppwwwPp','pPwllppllwPp','pPwwwppwwwPp','pPPPPppPPPPp','.pppppppppp.','............']],
+statue:[{s:'#7a7a72',S:'#b8b8ae',d:'#3a3a36',g:'#5a4a3a',G:'#8a7458'},['....ssss....','...sSSSSs...','...SSdSdS...','...sSSSSs...','....sSSs....','...sSSSSs...','..sSSSSSSs..','..ssssssss..','...gggggg...','..gGGGGGGg..','..gGGGGGGg..','.gggggggggg.']],
+card:[{c:'#7a4a24',w:'#f4ead0',l:'#7a6a50',b:'#6a6a6a',B:'#b0b0b0'},['....bbbb....','.ccbBBBBbcc.','.cwwwwwwwwc.','.cwllllllwc.','.cwwwwwwwwc.','.cwllllwwwc.','.cwwwwwwwwc.','.cwllllllwc.','.cwwwwwwwwc.','.cwllllwwwc.','.cwwwwwwwwc.','.cccccccccc.']],
+stats:[{r:'#a83a2a',R:'#e05a3a',b:'#2a5aa8',B:'#4a8ae0',g:'#2a8a3a',G:'#4ac85a',w:'#d8d0b8'},['............','.........gg.','.........GG.','.....bb..GG.','.....BB..GG.','.....BB..GG.','.rr..BB..GG.','.RR..BB..GG.','.RR..BB..GG.','.RR..BB..GG.','wwwwwwwwwwww','............']],
+bag:[{b:'#5a3a1e',B:'#4a2e16',l:'#8a5a2e',L:'#b07a3e',y:'#e8c050'},['....bbbb....','...b....b...','...b....b...','..BBBBBBBB..','.BllllllllB.','.BlLLLLLLlB.','.BlLLyyLLlB.','.BlLLyyLLlB.','.BlLLLLLLlB.','.BlLLLLLLlB.','.BllllllllB.','..BBBBBBBB..']],
+gem:[{v:'#5a2a8a',V:'#a060e0',w:'#e8c8ff'},['............','...vvvvvv...','..vVwVVVVv..','.vVwVVVVVVv.','vvvvvvvvvvvv','.vVVVVVVVVv.','..vVVVVVVv..','...vVVVVv...','....vVVv....','.....vv.....','............','............']],
+family:[{h:'#5a3a1e',F:'#e8b48a',b:'#2a4a8a',B:'#4a7ad0',g:'#2a7a3a',G:'#4ab85a'},['..hh........','.hFFh.......','.hFFh...hh..','..hh...hFFh.','.bbbb..hFFh.','bBBBBb..hh..','bBBBBb.gggg.','bBBBBbgGGGGg','.B..B.gGGGGg','.B..B..G..G.','.B..B..G..G.','.b..b..g..g.']],
+scroll:[{t:'#8a6a3a',T:'#c09a5a',w:'#f0e0b0',l:'#8a7a5a'},['............','.tttttttttt.','tTwwwwwwwwTt','.twwwwwwwwt.','.twllllllwt.','.twwwwwwwwt.','.twlllllwwt.','.twwwwwwwwt.','.twllllllwt.','tTwwwwwwwwTt','.tttttttttt.','............']],
+hammer:[{g:'#5a5a5a',G:'#a0a0a8',b:'#6a3a1e',B:'#a8642e'},['............','.ggggggggg..','.gGGGGGGGg..','.gGGGGGGGg..','.ggggbbggg..','.....bB.....','.....bB.....','.....bB.....','.....bB.....','.....bB.....','.....bB.....','.....bb.....']],
+dove:[{w:'#a8b0b8',W:'#f4f4f4',k:'#222222',y:'#e8a030'},['............','.......ww...','......wWWw..','..w..wWWkWw.','.wWw.wWWWWyy','.wWWwWWWWw..','..wWWWWWWw..','...wWWWWw...','....wWWw....','.....ww.....','............','............']],
+crown:[{y:'#b07a1a',Y:'#f2c84a',r:'#d03a3a'},['............','............','..y...y...y.','..yy.yyy.yy.','..yYyYrYyYy.','..yYYYYYYYy.','..yYYrYYrYy.','..yYYYYYYYy.','..yyyyyyyyy.','............','............','............']],
+swords:[{s:'#707880',S:'#d8e0e8',b:'#6a3a1e',B:'#a8642e',y:'#e0b040'},['s..........s','.sS......Ss.','..sS....Ss..','...sS..Ss...','....sSSs....','.....SS.....','....sSSs....','...bs..sb...','..bB....Bb..','.bB......Bb.','yb........by','yy........yy']],
+smile:[{y:'#b8861a',Y:'#f6d04a',k:'#3a2a10',r:'#f08a6a'},['...yyyyyy...','..yYYYYYYy..','.yYYYYYYYYy.','yYYkYYYYkYYy','yYYkYYYYkYYy','yYYYYYYYYYYy','yYrYYYYYYrYy','yYYkYYYYkYYy','.yYYkkkkYYy.','..yYYYYYYy..','...yyyyyy...','............']],
+heart:[{r:'#a03060',R:'#f06aa0',w:'#ffd0e0'},['............','.rrr...rrr..','rRRRr.rRRRr.','rRwRRrRRRRr.','rRRRRRRRRRr.','rRRRRRRRRRr.','.rRRRRRRRr..','..rRRRRRr...','...rRRRr....','....rRr.....','.....r......','............']],
+columns:[{w:'#8a8478',W:'#d8d0c0'},['.....ww.....','...wwWWww...','.wwWWWWWWww.','wwwwwwwwwwww','.W.W.WW.W.W.','.W.W.WW.W.W.','.W.W.WW.W.W.','.W.W.WW.W.W.','.W.W.WW.W.W.','wwwwwwwwwwww','wwwwwwwwwwww','............']],
+feather:[{f:'#6a8a9a',F:'#b8d8e8',q:'#5a4a3a'},['..........ff','.........fFf','........fFF.','.......fFFf.','......fFFf..','.....fFFf...','....fFFf....','...fFFf.....','..fFf.......','.qf.........','q...........','............']],
+bow:[{b:'#8a5a2e',B:'#c08a4e',s:'#e0dcd0',a:'#6a3a1e',A:'#c0c0c8'},['....bb......','...bB.s.....','..bB...s....','.bB.....s...','.bB......s..','.bBaaaaaaaAA','.bB......s..','.bB.....s...','..bB...s....','...bB.s.....','....bb......','............']],
+coins:[{k:'#6a4a2a',y:'#b07a1a',Y:'#f2c84a',b:'#7a5a2a',B:'#b08a4a'},['....kkkk....','.....kk.....','....bbbb....','...bBBBBb...','..bBByyBBb..','.bBByYYyBBb.','.bBByYYyBBb.','.bBBByyBBBb.','.bBBBBBBBBb.','..bBBBBBBb..','...bbbbbb...','............']],
+shield:[{s:'#5a5a60',B:'#3a5ab0',Y:'#e8c050'},['.ssssssssss.','.sBBBBYYYYs.','.sBBBBYYYYs.','.sBBBBYYYYs.','.sYYYYBBBBs.','.sYYYYBBBBs.','..sYYYBBBs..','..sYYYBBBs..','...sYYBBs...','....sYBs....','.....ss.....','............']],
+flag:[{p:'#6a4a2a',w:'#b8b8b0',W:'#f8f8f0'},['.p..........','.pwwwwwww...','.pwWWWWWWw..','.pwWWWWWWw..','.pwWWWWWw...','.pwwwwwww...','.p..........','.p..........','.p..........','.p..........','.p..........','ppp.........']],
+flame:[{r:'#a8281a',O:'#f06a1a',Y:'#ffc030',w:'#fff0b0'},['.....r......','....rr......','....rOr..r..','...rOOr.rr..','..rOOYOrOr..','..rOYYOOOr..','.rOYYYYOOr..','.rOYwwYYOr..','.rOYwwwYOr..','.rOOYwwYOr..','..rOOYYOr...','...rrrrr....']],
+moon:[{y:'#8a8a5a',Y:'#e8e0a0',z:'#a0c0ff'},['....yyy.....','..yyYY......','.yYYY....zzz','.yYY......z.','yYYY.....zzz','yYY.........','yYY.........','yYYY........','.yYYY.......','.yYYYY....yy','..yyYYYYYYy.','....yyyyy...']],
+lens:[{g:'#5a5a60',W:'#a8d8f0',w:'#f0faff',b:'#6a3a1e'},['..gggg......','.gWWWWg.....','gWwWWWWg....','gWwWWWWg....','gWWWWWWg....','gWWWWWWg....','.gWWWWg.....','..ggggbb....','.......bb...','........bb..','.........bb.','..........b.']],
+banner:[{y:'#f2c84a',p:'#6a4a2a',r:'#7a1a1a',R:'#c83a3a'},['.y..........','.prrrrrrr...','.prRRRRRr...','.prRyyRRr...','.prRyyRRr...','.prRRRRRr...','.prRRRRRr...','.prrr.rrr...','.pr.....r...','.p..........','.p..........','ppp.........']],
+peak:[{s:'#5a5a60',S:'#9a9aa0',w:'#f8f8f8',r:'#d03a3a',p:'#6a4a2a'},['.....r......','.....rr.....','.....p......','....sSs.....','...sSwSs....','...sSSSs....','..sSSSSSs...','..sSSSSSs.s.','.sSSSSSSSsSs','.sSSSSSSSSSs','sSSSSSSSSSSs','ssssssssssss']],
+dagger:[{s:'#707880',S:'#e0e8f0',y:'#e0b040',b:'#5a3a1e',B:'#a8642e'},['..........sS','.........sSs','........sSs.','.......sSs..','......sSs...','.....sSs....','..y.sSs.....','...yys......','...bby......','..bB..y.....','.bB.........','yb..........']],
+portal:[{p:'#2a3a8a',P:'#4a6ae0',w:'#a8e8ff'},['...pppppp...','..pPPPPPPp..','.pPPwwwwPPp.','pPPwPPPPwPPp','pPwPPwwPPwPp','pPwPwPPwPwPp','pPwPwPPPPwPp','pPwPPwwwwPPp','pPPwPPPPPPPp','.pPPwwwwwPp.','..pPPPPPPp..','...pppppp...']],
+hourglass:[{w:'#8a5a2e',g:'#a8c8d8',Y:'#f2d88a',y:'#c8a85a'},['.wwwwwwwwww.','..gyyyyyyg..','..gYYYYYYg..','...gYYYYg...','....gYYg....','.....gg.....','.....gg.....','....g..g....','...g.YY.g...','..gYYYYYYg..','..gyyyyyyg..','.wwwwwwwwww.']],
+eye:[{w:'#7a6a5a',W:'#f4f0e8',b:'#2a6a3a',B:'#4ab86a',k:'#111111'},['............','............','...wwwwww...','..wWWWWWWw..','.wWWbbbbWWw.','wWWbBkkBbWWw','wWWbBkkBbWWw','.wWWbbbbWWw.','..wWWWWWWw..','...wwwwww...','............','............']],
+tree:[{g:'#2a6a2a',G:'#4aa84a',b:'#5a3a1e',B:'#8a5a2e'},['...gggggg...','..gGGGGGGg..','.gGGgGGGGGg.','.gGGGGGgGGg.','gGGgGGGGGGGg','gGGGGGgGGGGg','.gGGGGGGGGg.','..gggbbggg..','.....bb.....','.....bb.....','....bBBb....','...bbbbbb...']],
+brain:[{p:'#a04a6a',P:'#f0a0c0'},['............','...pppppp...','..pPPpPPPp..','.pPpPPpPpPp.','.pPPPpPPPPp.','pPpPPPPpPPPp','pPPPpPPPPpPp','.pPpPPpPPPp.','.pPPPPPpPPp.','..pppPPPpp..','.....pPp....','......pp....']],
+speech:[{b:'#5a6a7a',W:'#f4f4f4',k:'#3a4a5a'},['............','.bbbbbbbbbb.','bWWWWWWWWWWb','bWWWWWWWWWWb','bWkkWkkWkkWb','bWWWWWWWWWWb','bWWWWWWWWWWb','.bbbWbbbbbb.','...bWb......','...bb.......','............','............']],
+boot:[{b:'#7a2a1a',B:'#d05a3a',w:'#f0f0f0'},['............','............','....bbb.....','....bBb.....','....bBb.....','....bBbb....','....bBBBbb..','...bBBBBBBb.','..bBBBBBBBBb','..wwwwwwwwww','............','............']],
+palette:[{w:'#7a5a3a',W:'#d8b888',r:'#d03a3a',b:'#3a6ad0',y:'#f2c84a',g:'#3aa84a',p:'#9a4ad0'},['...wwwwww...','..wWWWWWWw..','.wWrWWWbWWw.','wWWWWWWWWWWw','wWyWWWWWgWWw','wWWWWWW..Ww.','wWWWWWW..w..','wWpWWWWWw...','.wWWWWWWWw..','..wwwwwwww..','............','............']],
+meat:[{m:'#7a3a1a',M:'#c0703a',h:'#e8a060',w:'#c8c0b0',W:'#f4f0e8'},['............','...mmmm.....','..mMMMMm....','.mMMhMMMm...','.mMhMMMMm...','.mMMMMMMm...','..mMMMMMm...','...mmmMm....','......mww...','.......wWw..','.......wWWw.','........ww..']],
+sparkle:[{y:'#c89a1a',Y:'#ffe070',w:'#ffffff'},['.....y......','.....y......','....yYy.....','....yYy.....','.yyyYwYyyy..','....yYy.....','....yYy..y..','.....y..yYy.','.....y...y..','............','.y..........','yYy.........']],
+skull:[{w:'#8a8478',W:'#f0ece0',k:'#1a1a1a'},['...wwwwww...','..wWWWWWWw..','.wWWWWWWWWw.','.wWWWWWWWWw.','.wWkkWWkkWw.','.wWkkWWkkWw.','.wWWWkkWWWw.','..wWWWWWWw..','...wWWWWw...','...wkwkwk...','...wwwwww...','............']],
+child:[{h:'#6a4a24',F:'#f0c49a',k:'#3a2a10',r:'#d06a5a',b:'#4a9a6a',B:'#6ac88a'},['....hhhh....','...hhhhhh...','...hFFFFh...','...FkFFkF...','...FFFFFF...','....FrrF....','....bbbb....','...bBBBBb...','...bBBBBb...','....B..B....','....B..B....','....b..b....']]};
+const ICOU=new Map();
+function icoURL(k){if(ICOU.has(k))return ICOU.get(k);let u='';try{const I=ICO[k];if(I){const N=14,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
+  const on=new Uint8Array(N*N);I[1].forEach((row,y)=>{for(let x=0;x<12;x++){const col=I[0][row[x]];if(col){g.fillStyle=col;g.fillRect(x+1,y+1,1,1);on[(y+1)*N+x+1]=1;}}});
+  g.fillStyle='#16140f';for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(on[y*N+x])continue;if((x>0&&on[y*N+x-1])||(x<N-1&&on[y*N+x+1])||(y>0&&on[(y-1)*N+x])||(y<N-1&&on[(y+1)*N+x]))g.fillRect(x,y,1,1);}
+  u=c.toDataURL();}}catch(er){u='';}ICOU.set(k,u);return u;}
+// one style rule per icon, so placing an icon is only a class name (cheap when the panel redraws twice a second)
+let icoCss=null;function icoReady(){if(icoCss)return;icoCss=document.createElement('style');icoCss.id='kb-icons';
+  icoCss.textContent=Object.keys(ICO).map(k=>{const u=icoURL(k);return u?`.kbi-${k}{background-image:url(${u})}`:'';}).join('\n');document.head.appendChild(icoCss);}
+const icoImg=k=>{icoReady();return ICO[k]?`<i class="kbic kbi-${k}" aria-hidden="true"></i>`:'';};
+function icoEl(k){icoReady();const i=document.createElement('i');i.className='kbic kbi-'+k;i.setAttribute('aria-hidden','true');return i;}
+// which emoji in the person panel become which icon (variation selectors are ignored)
+const EMAP={'📍':'pin','🎖':'medal','🏅':'medal','📖':'book','🗿':'statue','📋':'card','📊':'stats','🎒':'bag','🧬':'gem','👪':'family','📜':'scroll',
+  '🔨':'hammer','🛠':'hammer','🕊':'dove','👑':'crown','⚔':'swords','😊':'smile','🤰':'heart','💗':'heart','🏛':'columns','🪶':'feather','🧒':'child',
+  '🏹':'bow','💰':'coins','🦁':'shield','🐇':'flag','😤':'flame','🛌':'moon','🔭':'lens','🤝':'banner','🏔':'peak',
+  '🗡':'dagger','🌀':'portal','♾':'hourglass','⏳':'hourglass','👁':'eye','🌳':'tree','🧠':'brain','🗣':'speech','❤':'heart','🏃':'boot','🎨':'palette','🍽':'meat','🍖':'meat','✨':'sparkle','💀':'skull','☠':'skull'};
+const EKEYS=Object.keys(EMAP).sort((a,b)=>b.length-a.length);
+const ERX=new RegExp('('+EKEYS.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\uFE0F?','gu');
+const ekey=s=>EMAP[String(s).replace(/️/g,'').trim()];
+function iconize(root){if(!root)return;
+  // emoji the game already turned into pixel copies: swap the copy for the hand-drawn icon
+  for(const s of root.querySelectorAll('.pxe')){const k=ekey((s.querySelector('.pxt')||{}).textContent||'');
+    if(k)s.replaceWith(icoEl(k));}
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const hits=[];let n;
+  while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('select,option,textarea,input,.pxt'))continue;ERX.lastIndex=0;if(ERX.test(n.nodeValue))hits.push(n);}
+  for(const n of hits){ERX.lastIndex=0;const parts=n.nodeValue.split(ERX);if(parts.length<2)continue;const f=document.createDocumentFragment();
+    for(let i=0;i<parts.length;i++){const s=parts[i];if(!s)continue;const k=i%2===1?ekey(s):null;
+      if(k)f.appendChild(icoEl(k));else f.appendChild(document.createTextNode(s));}
+    n.replaceWith(f);}}
+const CLSI={worker:'hammer',warrior:'swords',hunter:'bow',scholar:'book',trader:'coins'};
+const OFFI={commander:'medal',governor:'columns',diplomat:'dove',council:'scroll',elder:'feather'};
+function classWord(e){const L=life(e);if(!e.adult)return [e.sex==='F'?'Girl':'Boy','child'];
+  if(L.drafted)return ['Drafted soldier','swords'];const c=CLS[L.cls||'worker']||CLS.worker;return [c[1],CLSI[L.cls||'worker']||'hammer'];}
+css.textContent+=`
+i.kbic{display:inline-block;width:24px;height:24px;background:center/contain no-repeat;image-rendering:pixelated;image-rendering:crisp-edges;vertical-align:-6px;margin-right:3px;flex:none;font-style:normal}
+#insp .ptabs i.kbic{display:block;margin:0 auto 1px}
+#insp .rchip i.kbic{width:20px;height:20px;vertical-align:-5px;margin-right:2px}
+#insp.kbpp .wbhdr{display:none}
+#insp .ihead.kbph{align-items:flex-start;gap:12px;padding-top:2px}
+#insp .ihead.kbph .big{flex:none;font-size:0;line-height:0}
+#insp .ihead.kbph .big img.tmpt{width:80px;height:100px;border-width:3px;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+#insp .ihead.kbph>div:last-child{min-width:0;flex:1}
+#insp .ihead.kbph h3{margin:2px 0 2px;overflow-wrap:anywhere;line-height:1.15}
+#insp .ihead.kbph .kbcls{display:inline-flex;align-items:center;gap:2px;margin-top:5px;padding:2px 8px 2px 4px;border-radius:999px;border:1px solid #8a7a3a;background:#3a3420;font-weight:700;font-size:13px}
+#insp .ihead.kbph .kbcls small{font-weight:400;opacity:.85;margin-left:4px}
+#insp .kbtm .kbtr{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;opacity:.95}
+#insp .kbtm .kbtr span{display:inline-flex;align-items:center}`;
+function personPanel(I,e){const L=life(e),T=e.tribe;I.classList.add('kbpp');
+  // 1. portrait at the top, in place of the small figure, with one clear class under the name
+  const hd=I.querySelector(':scope > .ihead');
+  if(hd){hd.classList.add('kbph');const big=hd.querySelector('.big');
+    if(big&&!big.querySelector('img.tmpt'))big.innerHTML=`<img class="tmpt" src="${portraitURL(e)}" width="${PW}" height="${PH}" alt="Portrait of ${esc(e.name||'')}">`;
+    const tx=hd.querySelector(':scope > div:last-child');
+    if(tx&&!tx.querySelector('.kbcls')){const [w,ic]=classWord(e);
+      const d=document.createElement('div');d.innerHTML=`<span class="kbcls" title="${esc(e.adult?'Class for life: '+((CLS[L.cls||'worker']||CLS.worker)[2]):'A child; the class is chosen on growing up')}">${icoImg(ic)}${esc(w)}</span>`;tx.appendChild(d);}}
+  // 2. the government chip says the office only; a plain worker or child chip would repeat (or contradict) the class
+  const gc=I.querySelector('.roles .rchip.gov');
+  if(gc){const g=[...gc.classList].find(c=>c.length>1&&c[0]==='g'&&c!=='gov');const k=g?g.slice(1):'';
+    if(k==='worker'||k==='child')gc.remove();else{const ic=k==='ruler'?'crown':OFFI[k];const i=gc.querySelector('i');if(i&&ic)i.innerHTML=icoImg(ic);}}
+  // 3. the job line named today's chore as if it were a class; the activity row already says what they are doing
+  for(const sp of I.querySelectorAll('.kgrow > span'))if(/^\W*Job\b/.test(sp.textContent.trim()))sp.remove();
+  // 4. camp training is a bonus, not a class, for anyone who is not a soldier
+  const isW=L.cls==='warrior'||L.drafted||(T&&T.captain===e);
+  if(!isW)for(const b of I.querySelectorAll('.kbcert b'))if(b.textContent==='Camp-trained soldier')b.textContent='Camp training';
+  // 5. the age line: say how long this person can expect to live, so a long-lived orc's 129 reads right
+  for(const sp of I.querySelectorAll('.row > span')){if(/, age \d+\s*$/.test(sp.textContent)&&!sp.querySelector('.kblife')){
+    if(!e.adult)for(const t of sp.childNodes)if(t.nodeType===3)t.nodeValue=t.nodeValue.replace(/\b(wo)?man, age/,(m,w)=>(w||e.sex==='F'?'girl':'boy')+', age');
+    const s=document.createElement('small');s.className='kblife';s.style.opacity='.8';s.textContent=` · lives to about ${Math.round(lifeYears(e))}`;sp.appendChild(s);break;}}}
 {const _ui=updateInspector;updateInspector=function(force){const r=_ui.apply(this,arguments);try{
   const I=$('insp');if(!I)return r;const e=selected;let html=null,key='';
-  if(e&&!e.dead&&e.kind==='human'&&e.tribe){const pt=ptOf(e);key='p'+pkey(e);
-    html=`<img class="tmpt" src="${portraitURL(e)}" width="${PW*2}" height="${PH*2}" alt="Portrait of ${esc(e.name||'')}"><div style="flex:1;min-width:0"><div><b>${esc(roleOf(e))}</b></div>
-      <div style="font-size:12.5px;opacity:.9">${pt.map(k=>PT[k][0]+' '+PT[k][1]).join(' · ')||'No personality traits'}</div>
-      <button class="tmib" data-tmopen="${e.id}" style="margin-top:4px">👑 Open portrait</button></div>`;remember(e);}
-  else if(typeof selTribe!=='undefined'&&selTribe&&!selTribe.dead&&!e){key='t'+selTribe.id;html=`<button class="tmib" data-tmcourtx="${selTribe.id}">👑 Royal court of ${esc(selTribe.name)}</button>`;}
-  const old=I.querySelector('.kbtm');if(old&&old.dataset.k===key)return r;if(old)old.remove();if(!html)return r;
-  const d=document.createElement('div');d.className='kbtm';d.dataset.k=key;d.innerHTML=html;
-  const pt=I.querySelector('.ptbody');if(pt)pt.prepend(d);else I.prepend(d);}catch(er){}return r;};}
+  const person=!!(e&&!e.dead&&e.kind==='human'&&e.tribe);I.classList.toggle('kbpp',person);
+  if(person){const pt=ptOf(e);remember(e);key='p'+e.id+'|'+pt.join(',');
+    html=`<div style="flex:1;min-width:0"><div class="kbtr">${pt.map(k=>`<span>${icoImg(EMAP[PT[k][0].replace(/\uFE0F/g,'')]||'gem')}${PT[k][1]}</span>`).join('')||'<span>No personality traits</span>'}</div>
+      <button class="tmib" data-tmopen="${e.id}" style="margin-top:6px">${icoImg('crown')}Open portrait</button></div>`;}
+  else if(typeof selTribe!=='undefined'&&selTribe&&!selTribe.dead&&!e){key='t'+selTribe.id;html=`<button class="tmib" data-tmcourtx="${selTribe.id}">${icoImg('crown')}Royal court of ${esc(selTribe.name)}</button>`;}
+  const old=I.querySelector('.kbtm');if(!(old&&old.dataset.k===key)){if(old)old.remove();
+  if(html){const d=document.createElement('div');d.className='kbtm';d.dataset.k=key;d.innerHTML=html;const pb=I.querySelector('.ptbody');if(pb)pb.prepend(d);else I.prepend(d);}}
+  if(person){personPanel(I,e);iconize(I);}}catch(er){}return r;};}
 try{$('insp').addEventListener('click',ev=>{const b=ev.target.closest('[data-tmopen]');if(b){openPerson(findP(b.dataset.tmopen));return;}
   const c=ev.target.closest('[data-tmcourtx]');if(c)openCourt(tribeById.get(+c.dataset.tmcourtx));});}catch(er){}
 
