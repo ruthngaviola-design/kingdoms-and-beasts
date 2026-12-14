@@ -6,6 +6,7 @@ A WorldBox-style god simulator in a single HTML file (canvas, no frameworks, no 
 - `new.html` — the base game. Do not edit it directly; patch it from later passes or via `build.py`.
 - `final_a.js` … `final_n.js` — feature passes, appended in order as `<script>` tags. Later passes wrap earlier globals:
   `{const _x=fn; fn=function(){ const r=_x.apply(this,arguments); /* extra */ return r; };}`
+- `final_y.js` — identity pass, appended last to `Kingdoms_and_Beasts.html`: one class, one figure and lifelong personality traits per person (sex never changes), the ruler's wartime draft of grown men, seeded portraits with family colours, and Throne Mode panels (person, court, war, battle). Replaces the old `final_x.js` (figures that changed with each task). API: `window.kbThrone`.
 - `build.py` — joins everything into `build.html` (also applies small string patches to `new.html`).
 - `t_*.py` — Playwright tests (headless Chrome). `t_soak4.py` = 20k-tick stability run.
 
