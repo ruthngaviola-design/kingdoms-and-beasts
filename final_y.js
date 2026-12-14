@@ -670,5 +670,5 @@ try{const lh=document.querySelector('#logwrap .lh');if(lh){const b=document.crea
   b.onclick=()=>{TM.on=!TM.on;b.setAttribute('aria-pressed',String(TM.on));b.style.opacity=TM.on?1:.5;try{toast(TM.on?'👑 Throne Mode on':'Throne Mode notices off. Everyone keeps their look and class.');}catch(er){}if(!TM.on){TM.notes=[];drawNotes();}};
   const cl=lh.querySelector('#logclose');lh.insertBefore(b,cl||null);}}catch(er){}
 
-window.kbThrone={TM,life,figOf,fixedFrame,portrait,portraitURL,openPerson,openCourt,openWar,openBattle,classOf:clsOf,traits:PT,classes:CLS,FIG,draftStep,captainStep,notice,upkeep,taskOk,folkOf,stageOf};
+window.kbThrone={TM,life,figOf,fixedFrame,portrait,portraitURL,openPerson,openCourt,openWar,openBattle,classOf:clsOf,traits:PT,classes:CLS,FIG,draftStep,captainStep,notice,upkeep,taskOk,folkOf,stageOf};window.kbThrone.icon=icoImg;
 }catch(er){console.warn('identity pass Y',er);}})();
