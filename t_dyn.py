@@ -1,12 +1,13 @@
 import asyncio,json,sys
 from playwright.async_api import async_playwright
+from test_support import launch_browser, game_url
 async def m():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    b=await launch_browser(p)
     W,H=(1100,650) if len(sys.argv)<2 else (390,780)
     pg=await b.new_page(viewport={'width':W,'height':H});errs=[]
     pg.on('pageerror',lambda e:errs.append((e.stack or str(e))[:300]));pg.on('console',lambda m:errs.append(m.text[:200]) if '[KB]' in m.text else None)
-    await pg.goto('file:///home/claude/kb/build.html');await pg.wait_for_timeout(1500);await pg.click('#go');await pg.wait_for_timeout(2500)
+    await pg.goto(game_url());await pg.wait_for_timeout(1500);await pg.click('#go');await pg.wait_for_timeout(2500)
     o={}
     o['pick']=await pg.evaluate("""()=>{for(let i=0;i<1500;i++)tick();kbDynasty.openPicker();return {rows:document.querySelectorAll('.dyRow').length,enabled:document.querySelectorAll('[data-play]:not([disabled])').length,tool:(()=>{const tb=TABS.find(t=>t[3].includes('Dynasty'));curTab=tb[0];buildTools();return tb[0]+':'+!!document.querySelector('[data-ac=dynasty]');})()};}""")
     await pg.screenshot(path='dy_pick.png')

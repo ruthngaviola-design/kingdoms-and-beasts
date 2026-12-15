@@ -1,10 +1,11 @@
 import asyncio,json
 from playwright.async_api import async_playwright
+from test_support import launch_browser, game_url
 async def m():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await b.new_page(viewport={'width':1100,'height':650});errs=[]
+    b=await launch_browser(p);pg=await b.new_page(viewport={'width':1100,'height':650});errs=[]
     pg.on('pageerror',lambda e:errs.append((e.stack or str(e))[:300]));pg.on('console',lambda m:errs.append(m.text[:200]) if '[KB]' in m.text else None)
-    await pg.goto('file:///home/claude/kb/build.html');await pg.wait_for_timeout(1500);await pg.click('#go');await pg.wait_for_timeout(2500)
+    await pg.goto(game_url());await pg.wait_for_timeout(1500);await pg.click('#go');await pg.wait_for_timeout(2500)
     out={}
     # 1. natural pacing over ~15 years
     out['nat']=await pg.evaluate("""()=>{const log=[];const _e=kbLegend.evolve;let n=0;

@@ -1,10 +1,11 @@
 import asyncio,json
 from playwright.async_api import async_playwright
+from test_support import launch_browser, game_url
 async def m():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await b.new_page(viewport={'width':1100,'height':760});errs=[]
+    b=await launch_browser(p);pg=await b.new_page(viewport={'width':1100,'height':760});errs=[]
     pg.on('pageerror',lambda e:errs.append((e.stack or str(e))[:300]));pg.on('console',lambda m:errs.append(m.text[:200]) if 'KB' in m.text else None)
-    await pg.goto('file:///home/claude/kb/build.html');await pg.wait_for_timeout(1500);await pg.click('#go');await pg.wait_for_timeout(2500)
+    await pg.goto(game_url());await pg.wait_for_timeout(1500);await pg.click('#go');await pg.wait_for_timeout(2500)
     # sprite sheet
     await pg.evaluate("""()=>{const L=kbLegend.LEG,c=document.createElement('canvas');c.width=13*108;c.height=2*128;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#4a6a3a';g.fillRect(0,0,c.width,c.height);
       L.forEach((l,i)=>{g.drawImage(kbLegend.legSprite(l.id,'idle0'),i*108,0,108,128);g.drawImage(kbLegend.legSprite(l.id,({throw:'throw0',punch:'punch0',guard:'guard0',point:'point0',slam:'slam0',slash:'slash0'})[l.atk]),i*108,128,108,128);});window._sheet=c.toDataURL();}""")
