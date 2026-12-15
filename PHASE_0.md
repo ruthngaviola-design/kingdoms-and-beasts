@@ -15,7 +15,7 @@
 From the repository root:
 
 ```sh
-python3 build.py final_a.js final_b.js final_c.js final_d.js final_e.js final_f.js final_g.js final_h.js final_i.js final_j.js final_k.js final_l.js final_m.js final_n.js
+python3 build.py
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 t_phase0.py

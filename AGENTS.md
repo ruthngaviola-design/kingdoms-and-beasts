@@ -11,7 +11,7 @@ A WorldBox-style god simulator in a single HTML file (canvas, no frameworks, no 
 
 ## Build and test
 ```
-python3 build.py final_a.js final_b.js final_c.js final_d.js final_e.js final_f.js final_g.js final_h.js final_i.js final_j.js final_k.js final_l.js final_m.js final_n.js
+python3 build.py
 python3 t_soak4.py        # expect "err": []
 ```
 Then copy `build.html` to `index.html` / `Kingdoms_and_Beasts.html` to ship.
@@ -24,7 +24,7 @@ Tests expect Chrome at `/usr/bin/google-chrome`; change `executable_path` in the
 - h: legend pixel sprites (base64 PNGs in `SRC`, ~13–18px tall).
 - i: titan shifters. j: Wallborn colossi, dragons. k: building art. l: meteors.
 - m: Legend Evolution — potential, determination, awakenings with camera, rivals, redemption, titan-proof legends. `window.kbEvo`.
-- n: Dynasty Mode — play one house, decision cards pause the game, succession, regency, marriages, claims, plots, chronicle. `window.kbDynasty`.
+- n: Dynasty Mode — play one house, decision cards pause the game, succession, regency, marriages, claims, plots, chronicle. `window.kbDynasty`.\n- o: multiple settlements under one kingdom, with local population, governors and loyalty. See `PHASE_2.md`.
 
 ## Key base-game globals
 `ents, tribes, tribeById, tickN, YEAR(=400 ticks), year, W=256, H=160, tick, render, kill(e,cause), attack(a,b,dmg),
