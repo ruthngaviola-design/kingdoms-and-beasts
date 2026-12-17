@@ -4,20 +4,18 @@ A WorldBox-style god simulator in a single HTML file (canvas, no frameworks, no 
 
 ## Layout
 - `new.html` — the base game. Do not edit it directly; patch it from later passes or via `build.py`.
-- `final_a.js` … `final_n.js` — feature passes, appended in order as `<script>` tags. Later passes wrap earlier globals:
+- `final_a.js` … `final_p.js` — feature passes, appended in order as `<script>` tags. Later passes wrap earlier globals:
   `{const _x=fn; fn=function(){ const r=_x.apply(this,arguments); /* extra */ return r; };}`
-- `final_y.js` — identity pass, appended last to `Kingdoms_and_Beasts.html`: one class, one figure and lifelong personality traits per person (sex never changes), the ruler's wartime draft of grown men, seeded portraits with family colours, and Throne Mode panels (person, court, war, battle). Replaces the old `final_x.js` (figures that changed with each task). API: `window.kbThrone`.
-- `final_z.js` — time and sound pass, appended after `final_y.js`: calm speeds (1× = 30 ticks a second, so a life-year takes about 13 s; 2× is the old 1×; 3×, 5×, 10×), smooth movement between ticks, a CK-style month and season date, day and night in game time, pause when the player's house goes to war, generated medieval music (peace lute, war drums) and positional sound effects with one Sound & Time panel (replaces the old `kbSound` buttons), and stacked Throne Mode notices on the right (grouped, dismiss, clear all, +N more). API: `window.kbZ`. `final_y.js` also exports `kbThrone.icon` for the pixel icons. `Kingdoms_and_Beasts.html` is the source of truth; rebuild with `.zinsert.py`-style insertion of the pass as the last script.
 - `build.py` — joins everything into `build.html` (also applies small string patches to `new.html`).
 - `t_*.py` — Playwright tests (headless Chrome). `t_soak4.py` = 20k-tick stability run.
 
 ## Build and test
 ```
-python3 build.py final_a.js final_b.js final_c.js final_d.js final_e.js final_f.js final_g.js final_h.js final_i.js final_j.js final_k.js final_l.js final_m.js final_n.js
+python3 build.py final_a.js final_b.js final_c.js final_d.js final_e.js final_f.js final_g.js final_h.js final_i.js final_j.js final_k.js final_l.js final_m.js final_n.js final_o.js final_p.js
 python3 t_soak4.py        # expect "err": []
 ```
 Then copy `build.html` to `index.html` / `Kingdoms_and_Beasts.html` to ship.
-Syntax-check a pass before building: `node -e "new Function(require('fs').readFileSync('final_n.js','utf8'))"`.
+Syntax-check a pass before building: `node -e "new Function(require('fs').readFileSync('final_o.js','utf8'))"`.
 Tests expect Chrome at `/usr/bin/google-chrome`; change `executable_path` in the test files if yours differs.
 
 ## What each pass does
@@ -27,6 +25,14 @@ Tests expect Chrome at `/usr/bin/google-chrome`; change `executable_path` in the
 - i: titan shifters. j: Wallborn colossi, dragons. k: building art. l: meteors.
 - m: Legend Evolution — potential, determination, awakenings with camera, rivals, redemption, titan-proof legends. `window.kbEvo`.
 - n: Dynasty Mode — play one house, decision cards pause the game, succession, regency, marriages, claims, plots, chronicle. `window.kbDynasty`.
+- o: People & Classes — a pixel-sprite roster and cosmetic outfit accents derived from existing ruler, military, job and bloodline presentation; no new simulation behavior or saved class state.
+- p: Elven People — dedicated cached elf silhouettes and role-specific in-world character sprites using existing race, age, job, and military state; no new simulation behavior or saved race state.
+- aa–ab: fantasy UI icons and visible equipped gear.
+- ac–ad: connected realm stewardship, war economy, and peace recovery.
+- ae: impact animations and world-action feedback; af: four-way character facing and state-driven movement/work/combat clips using the existing procedural character sprites.
+- ac: connected realm stewardship — same-kingdom towns, steward appointments, food relief, war/shortage unrest, dynasty petitions, town charters, growth effects, and rebellion.
+- ad: war economy and peace recovery — campaigns use provisions and materials; shortages strain loyalty and growth, while peace restores prestige and grants a short recovery period.
+- ae: impact animation and world-action feedback — pixel melee arcs and finisher cues, plus matching chop, mining, farming, and construction impacts with the existing spatial sound settings.
 
 ## Key base-game globals
 `ents, tribes, tribeById, tickN, YEAR(=400 ticks), year, W=256, H=160, tick, render, kill(e,cause), attack(a,b,dmg),
@@ -40,7 +46,6 @@ Tribe: `T.chief, T.heir, T.wars(Set), T.allies(Set), T.rel{}, T.food/wood/stone/
 - Keep changes small; each new feature = a new `final_x.js` pass or a minimal edit to the relevant pass.
 - Every change ends with: syntax check, build, `t_soak4.py` with no errors.
 
-- ae: impact animation and world-action feedback — compact pixel slashes, finisher cues, and matching sounds and impact pixels for chopping, mining, farming, and construction.
-
 ## Ideas queue (not built)
 Living Chronicles (world history book), betrothals, play cadet realms, claim expiry, map size options (Small/Standard/Large), bigger trees + ancient tree stage.
+
