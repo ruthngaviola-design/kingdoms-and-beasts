@@ -21219,18 +21219,6 @@ if(oldRuler)D.openRuler=function(){const r=oldRuler.apply(this,arguments);try{ca
     }
     window.kbPeopleAnimation={clips,state:e=>actionState(e),facing:e=>facing(e),frame:e=>frameData(e),enabled:true};
 
-    // Give human, dwarf and orc base sprites faster key poses while sprinting.
-    // The existing sprite set has four body poses; equipment anchors share that pose.
-    {const old=entSprite;entSprite=function(e){
-      if(window.kbPeopleAnimation.enabled&&e&&e.kind==='human'&&e.tribe&&e.race!=='elf'){
-        ensureHereditaryHair(e);
-        const d=frameData(e),f=d.state==='walk'?Math.floor((frame+e.id*3)/5)%4:d.state==='run'?Math.floor((frame+e.id*3)/3)%4:d.pose||0;
-        e._kbPeoplePose=f;
-        return personSprite(e.tribe.era,e.tribe.hue,e.skin,e.sex,f,e.race,e.id%5,e.race==='human'?e.hairColor:null);
-      }
-      return old.apply(this,arguments);
-    };}
-
     // Keep the existing held-tool animation synchronized with the action clip.
     {const old=toolUse;toolUse=function(e,T,lungeF){
       const u=old.apply(this,arguments);if(!e||!e.task)return u;
