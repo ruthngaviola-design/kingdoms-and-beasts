@@ -20193,7 +20193,7 @@ function finishBattle(bt){TM.battles.delete(bt.key);const da=bt.dead[bt.a.id]||0
 // PORTRAITS: a 32x40 pixel bust for each person, built from their own seed so it never changes,
 // with the age stage, class, rank, family colours and personality drawn in.
 // =====================================================================================================
-const PW=32,PH=40,PCACHE=new Map();
+const PW=64,PH=80,PCACHE=new Map();
 const EYES=['#3b2a1a','#2f4f7f','#3d6b3a','#6b4b2a','#5a5a5a','#2a2a2a'],SKIN0=['#f3d3b5','#e2b48c','#c78e60','#9a6a44','#6b472d'];
 const EMB=[['..#..','.###.','#####','.###.','..#..'],['#.#.#','#####','.###.','.###.','.###.'],['.##..','#....','#....','#....','.##..'],
   ['..#..','.###.','#####','..#..','..#..'],['..#..','..#..','..#..','.###.','..#..'],['#...#','.#.#.','..#..','.#.#.','#...#'],
@@ -20224,7 +20224,7 @@ function drawPortrait(e){
   let hair=e.hairColor||pk(['#2a1a10','#5a3a22','#8a5a2e','#e7c56a','#a8432a','#151010']);if(f==='e')hair=e.hairColor||'#e8e2d0';if(f==='orc'&&!e.hairColor)hair=pk(['#151010','#3b2717','#5a3a22']);
   if(old)hair=pk(['#cfcfcf','#e6e6e6','#b8b8b8']);const hair2=shade(hair,-.28),hair3=shade(hair,.22);
   const eye=pk(EYES),lip=shade(skin,-.4);
-  const fig=cnv(PW,PH),g=fig.getContext('2d');g.imageSmoothingEnabled=false;
+  const fig=cnv(PW,PH),g=fig.getContext('2d');g.imageSmoothingEnabled=false;g.scale(2,2);
   const P=(x,y,w,h,col)=>{if(w<=0||h<=0)return;g.fillStyle=col;g.fillRect(x,y,w,h);};
   // --- hood and long hair that hang behind the head ---
   const hood=cls==='hunter'&&!child&&!ruler&&r()<.6;const hoodC=pk(['#3f5a32','#4a3a24','#384a3a','#5a4a2a']);
@@ -20322,6 +20322,31 @@ function drawPortrait(e){
   const id=g.getImageData(0,0,PW,PH),d=id.data,op=i=>d[i*4+3]>12,ed=[];
   for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;if(op(i))continue;if((x>0&&op(i-1))||(x<PW-1&&op(i+1))||(y>0&&op(i-PW))||(y<PH-1&&op(i+PW)))ed.push(i);}
   for(const i of ed){d[i*4]=36;d[i*4+1]=30;d[i*4+2]=24;d[i*4+3]=255;}g.putImageData(id,0,0);
+  // Modern pixel-art finishing pass: retain the original silhouette, but add
+  // deliberate 1px highlights, eye glints, hair strands, beard facets and garment seams
+  // at the new 64x80 working resolution. No blur, gradients or smoothing.
+  g.setTransform(1,0,0,1,0,0);
+  const D=(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1);};
+  const D2=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
+  const faceHi=shade(skin,.28),faceLo=shade(skin,-.12),hairHi=shade(hair,.3),clothHi=shade(cloth,.28),clothLo=shade(cloth,-.32);
+  // Hair: small directional shine clusters rather than a flat cap.
+  D2(25,17,7,1,hairHi);D2(28,16,4,1,hair3);D(24,20,hairHi);D(39,21,hair2);
+  if(hs==='long'||hs==='braid'||hs==='ponytail'){D(22,31,hairHi);D(22,35,hair2);D(41,32,hairHi);D(41,36,hair2);}
+  // Face planes, expressive eyes and tiny catchlights.
+  D(26,31,faceHi);D(27,32,'#fff4df');D(28,32,'#fff4df');D(35,32,'#fff4df');D(36,32,'#fff4df');
+  D(28,33,'#ffffff');D(36,33,'#ffffff');D(31,37,faceLo);D(32,38,faceHi);
+  D(25,36,faceHi);D(39,36,faceLo);
+  if(old){D(24,29,faceLo);D(40,29,faceLo);D(31,41,faceLo);D(33,41,faceLo);}
+  // Beard gets layered color facets so dwarf beards read clearly at a glance.
+  if(bearded){const beardBase=old?hair:hair2;D2(27,44,10,2,beardBase);D2(28,47,8,2,hair);D(27,46,hairHi);D(37,49,hair2);D(31,52,hairHi);D(33,54,hair2);
+    if(f==='dwarf'){D2(25,43,14,2,hair);D2(27,50,10,4,hair2);D2(29,54,6,2,hairHi);D(32,57,hairDark);}}
+  // Cloth and armor: edge highlights, seams, rivets and house-color accents.
+  D2(11,58,7,2,clothHi);D2(46,58,7,2,clothHi);D2(13,62,2,10,clothLo);D2(49,62,2,10,clothLo);
+  D(19,62,HO.light);D(44,62,HO.light);D(31,61,'#e6d3a5');D(32,62,'#e6d3a5');
+  if(cls==='warrior'){D2(11,57,8,2,'#e0e5e8');D2(45,57,8,2,'#e0e5e8');D(15,60,'#ffffff');D(49,60,'#ffffff');}
+  if(ruler||heir){D2(27,12,10,1,'#f4d77a');D(31,10,'#fff0ad');}
+  // A restrained dark edge on the inner frame keeps the bust legible in the inspector.
+  D2(3,3,58,1,'rgba(255,230,185,.18)');D2(3,76,58,1,'rgba(0,0,0,.22)');
   // background in the family colours, with the family emblem in the corner
   const out=cnv(PW,PH),o=out.getContext('2d');o.imageSmoothingEnabled=false;o.fillStyle=HO.dark;o.fillRect(0,0,PW,PH);
   o.fillStyle=HO.mid;o.fillRect(2,2,PW-4,PH-4);o.globalAlpha=.2;o.fillStyle='#000';o.fillRect(2,PH-12,PW-4,10);o.globalAlpha=1;
