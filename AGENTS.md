@@ -30,6 +30,7 @@ Tests expect Chrome at `/usr/bin/google-chrome`; change `executable_path` in the
 - aa–ab: fantasy UI icons and visible equipped gear.
 - ac–ad: connected realm stewardship, war economy, and peace recovery.
 - ae: impact animations and world-action feedback; af: crisp four-pose walk/run pacing and subtle grounded idle breathing, preserving native sprite art and facing.
+- ag: settlement-aware house placement; multi-town realms route new houses toward local household and housing-capacity deficits while retaining the shared population cap.
 - ac: connected realm stewardship — same-kingdom towns, steward appointments, food relief, war/shortage unrest, dynasty petitions, town charters, growth effects, and rebellion.
 - ad: war economy and peace recovery — campaigns use provisions and materials; shortages strain loyalty and growth, while peace restores prestige and grants a short recovery period.
 - ae: impact animation and world-action feedback — pixel melee arcs and finisher cues, plus matching chop, mining, farming, and construction impacts with the existing spatial sound settings.
