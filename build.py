@@ -9,5 +9,7 @@ assert E0 in s
 s=s.replace(E0,"if(!t.legend)"+E0)
 for f in sys.argv[1:]:
     s=s.rstrip()+'\n<script>\n'+open(f).read()+'\n</script>\n'
+if 'KB PASS AC: connected realm stewardship' not in s and Path('final_ac.js').exists():
+    s=s.rstrip()+'\\n<script>\\n'+Path('final_ac.js').read_text(encoding='utf-8')+'\\n</script>\\n'
 open('build.html','w').write(s)
 print(len(s))
