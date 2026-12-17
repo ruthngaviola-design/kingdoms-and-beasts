@@ -38,6 +38,9 @@ if GITHUB_SOURCE.exists():
     people_animation = Path('final_af.js')
     if people_animation.exists() and 'KB PASS AF: native-facing character motion, walk pacing, and idle breathing' not in game:
         game = game.rstrip() + '\n<script>\n' + people_animation.read_text(encoding='utf-8') + '\n</script>\n'
+    housing_pass = Path('final_ag.js')
+    if housing_pass.exists() and 'KB PASS AG: settlement-aware housing demand and house placement' not in game:
+        game = game.rstrip() + '\n<script>\n' + housing_pass.read_text(encoding='utf-8') + '\n</script>\n'
     for output in ('build.html', 'index.html', 'Kingdoms_and_Beasts.html'):
         Path(output).write_text(game, encoding='utf-8')
     print(f'Built the selected GitHub game from {GITHUB_SOURCE} ({len(game)} characters)')
@@ -103,6 +106,8 @@ if Path('final_ae.js').exists() and 'KB PASS AE: impact animation and world-acti
     s=s.rstrip()+'\n<script>\n'+Path('final_ae.js').read_text(encoding='utf-8')+'\n</script>\n'
 if Path('final_af.js').exists() and 'KB PASS AF: native-facing character motion, walk pacing, and idle breathing' not in s:
     s=s.rstrip()+'\n<script>\n'+Path('final_af.js').read_text(encoding='utf-8')+'\n</script>\n'
+if Path('final_ag.js').exists() and 'KB PASS AG: settlement-aware housing demand and house placement' not in s:
+    s=s.rstrip()+'\n<script>\n'+Path('final_ag.js').read_text(encoding='utf-8')+'\n</script>\n'
 open('build.html','w').write(s)
 print(len(s))
 
