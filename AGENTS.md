@@ -40,5 +40,7 @@ Tribe: `T.chief, T.heir, T.wars(Set), T.allies(Set), T.rel{}, T.food/wood/stone/
 - Keep changes small; each new feature = a new `final_x.js` pass or a minimal edit to the relevant pass.
 - Every change ends with: syntax check, build, `t_soak4.py` with no errors.
 
+- ae: impact animation and world-action feedback — compact pixel slashes, finisher cues, and matching sounds and impact pixels for chopping, mining, farming, and construction.
+
 ## Ideas queue (not built)
 Living Chronicles (world history book), betrothals, play cadet realms, claim expiry, map size options (Small/Standard/Large), bigger trees + ancient tree stage.
