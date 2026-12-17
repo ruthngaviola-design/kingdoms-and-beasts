@@ -79,10 +79,10 @@ body.nolog #log{display:none}body.nolog #logwrap{max-height:none}
 #hover{left:50%;bottom:14px;transform:translateX(-50%);padding:5px 12px;font-weight:700;font-size:12.5px;display:none;pointer-events:none}
 #start,#help{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(8,20,24,.55),rgba(4,10,14,.9));z-index:1100;padding:16px;overflow-y:auto}
 #start.hide,#help.hide{display:none}
-.sbox{max-width:860px;width:100%;text-align:center}
+.sbox{max-width:1120px;width:100%;text-align:center}
 .sbox h1{font:800 clamp(44px,9vw,92px)/1 Cinzel,serif;margin:0;color:var(--acc2);text-shadow:0 4px 30px rgba(255,160,60,.35)}
 .sbox .tag{font-size:17px;color:var(--ink);margin:10px auto 26px;max-width:620px;text-wrap:balance}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{min-height:150px}.card p{line-height:1.45}@media(min-width:900px){.cards .card:nth-child(4),.cards .card:nth-child(5){grid-column:span 1}}@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.cards{grid-template-columns:1fr}}
 .card{border:2px solid var(--line);background:var(--glass);border-radius:18px;padding:18px 14px;text-align:center;transition:.2s}
 .card .art{font-size:54px;line-height:1.1}.card h2{font:800 18px Cinzel,serif;margin:8px 0 4px}.card p{margin:0;color:var(--dim);font-size:13.5px}
 .card:hover{transform:translateY(-3px);border-color:rgba(255,209,102,.5)}.card.on{border-color:var(--acc);background:rgba(60,30,20,.75)}
@@ -556,7 +556,9 @@ body:not(.started) #wbsel {
     <p class="tag">Begin in a world of castle kingdoms, wild creatures, dragons and Titans. Shape the realm or watch its people build, trade and wage war.</p>
     <div class="cards">
       <button class="card on" data-mode="castle"><div class="art">🏰</div><div><h2>Castle Era</h2><p>Several nations begin with fortified castles, towns, and a living wilderness.</p></div></button>
-      <button class="card" data-mode="sandbox"><div class="art">🌍</div><div><h2>Empty Earth</h2><p>Only deer and wolves. Everything else is up to you.</p></div></button>
+      <button class="card" data-mode="dino"><div class="art">🦖</div><div><h2>Age of Dinosaurs</h2><p>A prehistoric ecosystem ruled by dinosaurs, before kingdoms and dynasties.</p></div></button>
+      <button class="card" data-mode="ice"><div class="art">🧊</div><div><h2>Ice Age</h2><p>A frozen survival era with mammoths, harsh climates, and early tribes.</p></div></button>
+      <button class="card" data-mode="sandbox"><div class="art">🌍</div><div><h2>Empty Earth</h2><p>Wildlife roams freely. No kingdoms exist until you create them.</p></div></button>
       <button class="card" data-mode="blank"><div class="art">🏝️</div><div><h2>Blank World</h2><p>Land, sea and forests only. No people and no animals.</p></div></button>
     </div>
     <div class="go">
@@ -1021,7 +1023,13 @@ function createBuilding(type,T,x,y,done){
 function destroyBuilding(b){if(b.dead)return;b.dead=true;bmap.delete(b.id);const i=b.y*W+b.x;if(bgrid[i]===b.id)bgrid[i]=-1;}
 function okBuild(i){
   if(height[i]<SEA||height[i]>0.8)return false;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=i+dy*W+dx;if(j>=0&&j<bgrid.length&&bgrid[j]>=0)return false;}
+  const x=i%W,y=(i/W)|0;
+  // Leave a two-tile buffer around every structure so larger building sprites
+  // have visual breathing room and do not appear fused together.
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+    if(bgrid[ny*W+nx]>=0)return false;
+  }
   return true;
 }
 function costOf(type,era){
@@ -2007,7 +2015,7 @@ function newWorld(o){
     for(let k=0;k<400&&made<nT;k++){const spot=randomLand((i,x,y)=>biome(i)===GRASS&&tempAt(i)>0.3&&okBuild(i)&&tribes.every(T=>Math.hypot(T.hx-x,T.hy-y)>38));
       if(!spot)continue;const T=makeTribe(spot.x,spot.y,4,ERAS[4].tech);T.race=['human','elf','dwarf','orc'][made%4]||'human';T.gov='monarchy';T.food=150;T.wood=220;T.stone=220;T.metal=160;T.gold=25;made++;
       const hall=buildings.find(b=>!b.dead&&b.type==='hall'&&b.tribe===T);if(hall){hall.ht=3;hall.maxhp=bMaxHP(hall)*2.2;hall.hp=hall.maxhp;}
-      for(const type of ['house','house','farm','market','barracks','school','mine','smithy','well','camp']){const r=3+Math.sqrt(buildings.filter(b=>!b.dead&&b.tribe===T).length)*2.1,site=findTile(T.hx,T.hy,r,i=>okBuild(i),60)||findTile(T.hx,T.hy,r+5,i=>okBuild(i),60);if(site)createBuilding(type,T,site.x,site.y,true);}
+      for(const type of ['house','house','farm','market','barracks','school','mine','smithy','well','camp']){const existing=buildings.filter(b=>!b.dead&&b.tribe===T),r=7+Math.sqrt(existing.length)*3.2;const spaced=i=>okBuild(i)&&existing.every(b=>(b.x-i%W)**2+(b.y-Math.floor(i/W))**2>=20);const site=findTile(T.hx,T.hy,r,spaced,180)||findTile(T.hx,T.hy,r+8,spaced,240);if(site)createBuilding(type,T,site.x,site.y,true);}
       let prev=null;for(let j=0;j<12;j++){const h=spawn('human',spot.x+.5+rnd(-2.2,2.2),spot.y+.5+rnd(-2.2,2.2),T,true);h.sex=j%2?'F':'M';if(j%2)marry(prev,h);prev=h;if(j===0)beginReign(T,h,'founder of the castle realm');if(j%4===0)autoArm(h,false);think(h,pick(['The castle walls are strong. Our realm is ready.','We have a kingdom to build and defend.','The forests beyond the walls are full of life.','Let trade and good harvests make our people strong.']));}
       T.founded=year;
     }
@@ -5065,7 +5073,7 @@ function beginWorldMode(k,w,h,seedOverride){
   const T=tribes.find(t=>!t.dead);
   if(T){zoom=Math.max(zoom,7);centerOnNoZoom(T.hx,T.hy);}else{camX=(W-VW/zoom)/2;camY=(H-VH/zoom)/2;clampCam();}
   $('start').classList.add('hide');started=true;setSpeed(k==='ice'?2:1);
-  if(k==='castle')setTool('inspect');else if(k!=='ice')setTool('human');
+  if(k==='castle')setTool('inspect');else setTool('human');
   updateInspector(true);updateTop();
 }
 function safelyBeginWorldMode(k,w,h){
@@ -5110,7 +5118,7 @@ let worldStartPending=false;
 // Expose the already-defined safe startup path so the final interface guard can
 // restore the Begin and Load controls if a later visual add-on changes a handler.
 window.__kbStartupBridge={
-  get mode(){return chosen;}, set mode(v){if(['castle','sandbox','blank'].includes(v))chosen=v;},
+  get mode(){return chosen;}, set mode(v){if(['castle','dino','ice','sandbox','blank'].includes(v)){chosen=v;document.querySelectorAll('.card').forEach(x=>x.classList.toggle('on',x.dataset.mode===v));}},
   get pending(){return worldStartPending;}, set pending(v){worldStartPending=!!v;},
   start:(k,w,h)=>safelyBeginWorldMode(k,w,h),
   load:()=>openSaves()
