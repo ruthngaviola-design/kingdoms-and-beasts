@@ -13,5 +13,7 @@ if 'KB PASS AC: connected realm stewardship' not in s and Path('final_ac.js').ex
     s=s.rstrip()+'\n<script>\n'+Path('final_ac.js').read_text(encoding='utf-8')+'\n</script>\n'
 if 'KB PASS AD: war economy and peace recovery' not in s:
     s=s.rstrip()+'\n<script>\n'+open('final_ad.js').read()+'\n</script>\n'
+if 'KB PASS AE: impact animation and world-action feedback' not in s and Path('final_ae.js').exists():
+    s=s.rstrip()+'\n<script>\n'+Path('final_ae.js').read_text(encoding='utf-8')+'\n</script>\n'
 open('build.html','w').write(s)
 print(len(s))
