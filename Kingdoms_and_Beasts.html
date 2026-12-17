@@ -16430,48 +16430,7 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
      return c&&c.toDataURL?c.toDataURL():'';
    }catch(err){return '';}
  }
- function addStyles(){
-   if(document.getElementById('kb-living-intel-style'))return;
-   const st=document.createElement('style');st.id='kb-living-intel-style';
-   st.textContent=`
-   .kb-intel-card{margin:12px 0;padding:12px;border:1px solid rgba(218,190,130,.3);border-radius:13px;background:linear-gradient(145deg,rgba(48,39,30,.96),rgba(24,31,35,.96));color:#f4ead8;box-shadow:0 5px 18px #0003}
-   .kb-person-hero{display:flex;gap:12px;align-items:center}.kb-person-portrait{width:76px;height:100px;object-fit:contain;image-rendering:pixelated;background:radial-gradient(circle,#76634a,#272b2a);border:2px solid #b99a61;border-radius:10px;padding:5px;flex:none}
-   .kb-person-meta{min-width:0}.kb-person-meta b{display:block;font:800 16px Cinzel,serif;color:#f4d89c}.kb-person-meta small{display:block;color:#c9c0ae;margin-top:4px}
-   .kb-trait-pill{display:inline-block;padding:4px 9px;margin-top:6px;border-radius:99px;background:#82633a;color:#fff1d0;font-size:11px;font-weight:800}
-   .kb-chat-line{margin:10px 0 0;padding:10px;border-left:3px solid #c59b57;background:#ffffff0a;border-radius:0 8px 8px 0;font-size:13px;line-height:1.55}
-   .kb-chat-line b{color:#f3d69a}.kb-intel-btn{margin-top:9px;border:1px solid #a98b5b;border-radius:8px;background:#6f542f;color:#fff4dc;padding:8px 11px;font-weight:800;cursor:pointer}
-   .kb-news-item{padding:8px 0;border-top:1px solid #ffffff18;font-size:12px;line-height:1.45}.kb-news-item b{display:block;color:#f1d39a}.kb-news-item small{color:#c2b9a8}
-   .kb-news-item[data-kind="war"],.kb-news-item[data-kind="warning"]{border-left:2px solid #c66b58;padding-left:8px}
-   .kb-intel-head{font:800 13px Cinzel,serif;color:#f1d39a;margin-bottom:7px;letter-spacing:.04em}
-   `;
-   document.head.appendChild(st);
- }
- function addPanel(){
-   const panel=document.getElementById('insp'),e=selected;
-   if(!panel||!e||!e.tribe||e.kind!=='human'||panel.querySelector('.kb-living-intel'))return;
-   addStyles();
-   const T=e.tribe,B=book(T),P=speak(e),d=document.createElement('section');
-   d.className='kb-intel-card kb-living-intel';
-   const src=portraitURL(e),trait=P.trait;
-   d.innerHTML='<div class="kb-intel-head">CHARACTER PROFILE</div><div class="kb-person-hero">'+(src?'<img class="kb-person-portrait" src="'+src+'" alt="Pixel portrait of '+safe(e.name)+'">':'')+
-    '<div class="kb-person-meta"><b>'+safe(e.name)+'</b><small>'+safe(P.role)+' · '+safe(T.name)+'</small><span class="kb-trait-pill">'+safe(trait)+'</span></div></div>'+
-    '<div class="kb-chat-line"><b>'+safe(e.name)+' says:</b><br>“'+safe(P.line)+'”</div>'+
-    '<button type="button" class="kb-intel-btn" data-kb-chat>💬 Talk to '+safe(e.name)+'</button>'+
-    '<div class="kb-intel-head" style="margin-top:14px">LATEST REALM NEWS</div>'+
-    ((B.items||[]).slice(-3).reverse().map(n=>'<div class="kb-news-item" data-kind="'+safe(n.kind)+'"><b>'+safe(n.title)+'</b>'+safe(n.detail)+'<small> · Year '+n.year+'</small></div>').join('')||'<div class="kb-news-item">No major news has been recorded yet. The realm is waiting for its next story.</div>');
-   panel.appendChild(d);
-   d.querySelector('[data-kb-chat]').addEventListener('click',()=>{
-     const next=speak(e),line=document.createElement('div');line.className='kb-chat-line';
-     line.innerHTML='<b>'+safe(next.name)+':</b><br>“'+safe(next.line)+'”';
-     const prior=d.querySelector('.kb-chat-line');if(prior)prior.replaceWith(line);
-   });
- }
- const inspectorBase=window.updateInspector;
- if(typeof inspectorBase==='function')window.updateInspector=function(){
-   const out=inspectorBase.apply(this,arguments);
-   try{const panel=document.getElementById('insp');if(panel){panel.querySelectorAll('.kb-living-intel').forEach(n=>n.remove());addPanel();}}catch(e){}
-   return out;
- };
+ // Character Profile / Talk to / Latest Realm News UI intentionally removed.
  // Seed an initial snapshot when a realm is first encountered, so the news panel
  // has a useful baseline and later reports are based on actual simulation changes.
  window.kbLivingIntelligence={speak,news:T=>T&&book(T).items.slice(),sample};
@@ -20133,7 +20092,7 @@ function finishBattle(bt){TM.battles.delete(bt.key);const da=bt.dead[bt.a.id]||0
 // PORTRAITS: a 32x40 pixel bust for each person, built from their own seed so it never changes,
 // with the age stage, class, rank, family colours and personality drawn in.
 // =====================================================================================================
-const PW=32,PH=40,PCACHE=new Map();
+const PW=64,PH=80,BASEPW=32,BASEPH=40,PCACHE=new Map();
 const EYES=['#3b2a1a','#2f4f7f','#3d6b3a','#6b4b2a','#5a5a5a','#2a2a2a'],SKIN0=['#f3d3b5','#e2b48c','#c78e60','#9a6a44','#6b472d'];
 const EMB=[['..#..','.###.','#####','.###.','..#..'],['#.#.#','#####','.###.','.###.','.###.'],['.##..','#....','#....','#....','.##..'],
   ['..#..','.###.','#####','..#..','..#..'],['..#..','..#..','..#..','.###.','..#..'],['#...#','.#.#.','..#..','.#.#.','#...#'],
@@ -20149,8 +20108,7 @@ function pkey(e){const L=life(e),T=e.tribe;
 function portrait(e){const k=pkey(e);let p=PCACHE.get(e.id);if(p&&p.k===k)return p.c;
   let c=null;try{c=drawPortrait(e);}catch(er){if(!TM._pw){TM._pw=1;console.warn('portrait',er);}c=cnv(PW,PH);}
   PCACHE.delete(e.id);PCACHE.set(e.id,{k,c,u:null});if(PCACHE.size>1500)PCACHE.delete(PCACHE.keys().next().value);return c;}
-function portraitURL(e){portrait(e);const p=PCACHE.get(e.id);if(!p.u){try{p.u=p.c.toDataURL();}catch(er){p.u='';}}return p.u;}
-function drawPortrait(e){
+function portraitURL(e){portrait(e);const p=PCACHE.get(e.id);if(!p.u){try{p.u=p.c.toDataURL();}catch(er){p.function drawPortrait(e){
   const L=life(e),f=folkOf(e),sx=sexOf(e),st=stageOf(e),r=rng(L.sd^0x9e3779b9),T=e.tribe,cls=L.cls||'worker',HO=houseOf(e);
   const ruler=!!(T&&T.chief===e&&st!=='child'),heir=!!(T&&T.heir===e&&!ruler),child=st==='child',old=st==='old',man=sx==='M';
   const tr=new Set(ptOf(e));const pk=a=>a[Math.floor(r()*a.length)];
@@ -20164,7 +20122,7 @@ function drawPortrait(e){
   let hair=e.hairColor||pk(['#2a1a10','#5a3a22','#8a5a2e','#e7c56a','#a8432a','#151010']);if(f==='e')hair=e.hairColor||'#e8e2d0';if(f==='orc'&&!e.hairColor)hair=pk(['#151010','#3b2717','#5a3a22']);
   if(old)hair=pk(['#cfcfcf','#e6e6e6','#b8b8b8']);const hair2=shade(hair,-.28),hair3=shade(hair,.22);
   const eye=pk(EYES),lip=shade(skin,-.4);
-  const fig=cnv(PW,PH),g=fig.getContext('2d');g.imageSmoothingEnabled=false;
+  const fig=cnv(BASEPW,BASEPH),g=fig.getContext('2d');g.imageSmoothingEnabled=false;
   const P=(x,y,w,h,col)=>{if(w<=0||h<=0)return;g.fillStyle=col;g.fillRect(x,y,w,h);};
   // --- hood and long hair that hang behind the head ---
   const hood=cls==='hunter'&&!child&&!ruler&&r()<.6;const hoodC=pk(['#3f5a32','#4a3a24','#384a3a','#5a4a2a']);
@@ -20180,7 +20138,7 @@ function drawPortrait(e){
   let cloth=cls==='warrior'?'#8a929a':cls==='hunter'?'#6e4c2c':cls==='scholar'?pk(['#3b4a7a','#4b3570','#3a3a48','#2f5a5a']):cls==='trader'?pk(['#7a2f2f','#2f6a6a','#8a6a20','#5a2f6a']):pk(['#7a5a3a','#5f6b3a','#8a7448','#6a5040','#7f6a5a']);
   if(child)cloth=pk(['#c9b48a','#9ab0c8','#c99a9a','#a8c090']);if(ruler)cloth=pk(['#7a1f2a','#4b2a6a','#1f3f7a']);if(heir&&!child)cloth=HO.mid;
   const cl2=shade(cloth,-.22),cl3=shade(cloth,.2);
-  for(let y=ts;y<PH;y++){const w=y===ts?sw-3:y===ts+1?sw-1:sw;P(cx-w,y,w*2,1,cloth);P(cx-w,y,1,1,cl3);P(cx+w-1,y,1,1,cl2);}
+  for(let y=ts;y<BASEPH;y++){const w=y===ts?sw-3:y===ts+1?sw-1:sw;P(cx-w,y,w*2,1,cloth);P(cx-w,y,1,1,cl3);P(cx+w-1,y,1,1,cl2);}
   P(cx-2,hb,4,4,sk2);P(cx-2,hb,4,1,sk3);
   if(ruler){for(let x=cx-sw+1;x<cx+sw-1;x++){P(x,ts,1,2,'#f4f1e8');if((x+ts)%3===0)P(x,ts+1,1,1,'#222');}P(cx-1,ts+3,2,2,'#e8c45a');P(cx,ts+4,1,1,'#c0302a');}
   else if(child)P(cx-2,ts,4,1,sk2);
@@ -20259,15 +20217,40 @@ function drawPortrait(e){
   if(!child&&cls==='scholar'&&(tr.has('curious')||r()<.4)){const sc='#d8c070';P(exL-1,ey-1,4,1,sc);P(exL-1,ey+1,4,1,sc);P(exL-1,ey,1,1,sc);P(exL+2,ey,1,1,sc);P(exR-1,ey-1,4,1,sc);P(exR-1,ey+1,4,1,sc);P(exR+2,ey,1,1,sc);}
   if(tr.has('coward')&&!child)P(cx+hw+1,ht+3,1,2,'#9fd0ff');
   // dark outline around the figure, like the map sprites
-  const id=g.getImageData(0,0,PW,PH),d=id.data,op=i=>d[i*4+3]>12,ed=[];
-  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;if(op(i))continue;if((x>0&&op(i-1))||(x<PW-1&&op(i+1))||(y>0&&op(i-PW))||(y<PH-1&&op(i+PW)))ed.push(i);}
+  const id=g.getImageData(0,0,BASEPW,BASEPH),d=id.data,op=i=>d[i*4+3]>12,ed=[];
+  for(let y=0;y<BASEPH;y++)for(let x=0;x<BASEPW;x++){const i=y*PW+x;if(op(i))continue;if((x>0&&op(i-1))||(x<PW-1&&op(i+1))||(y>0&&op(i-PW))||(y<PH-1&&op(i+PW)))ed.push(i);}
   for(const i of ed){d[i*4]=36;d[i*4+1]=30;d[i*4+2]=24;d[i*4+3]=255;}g.putImageData(id,0,0);
   // background in the family colours, with the family emblem in the corner
   const out=cnv(PW,PH),o=out.getContext('2d');o.imageSmoothingEnabled=false;o.fillStyle=HO.dark;o.fillRect(0,0,PW,PH);
   o.fillStyle=HO.mid;o.fillRect(2,2,PW-4,PH-4);o.globalAlpha=.2;o.fillStyle='#000';o.fillRect(2,PH-12,PW-4,10);o.globalAlpha=1;
   o.fillStyle=HO.light;for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(HO.em[y][x]==='#')o.fillRect(PW-8+x,3+y,1,1);
-  o.drawImage(fig,0,0);
+  o.drawImage(fig,0,0,PW,PH);
+  // Fine 16-bit portrait pass: small independent pixel clusters add material and facial definition.
+  const D=(x,y,w,h,c)=>{o.fillStyle=c;o.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));};
+  const dot=(x,y,c)=>D(x,y,1,1,c);
+  const X=v=>v*2;
+  // Hair strands and highlights, kept inside the existing silhouette.
+  for(let n=0;n<18;n++){const xx=X(cx-hw+1)+Math.floor(r()*Math.max(2,hw*4-2));const yy=X(ht-1)+Math.floor(r()*8);dot(xx,yy,n%3===0?hair3:hair2);}
+  if(hs==='long'||hs==='braid'||hs==='ponytail'||hs==='bob'){for(let side of [-1,1])for(let n=0;n<7;n++){const xx=X(cx+side*(hw-1));const yy=X(ht+4+n*2);dot(xx,yy,n%2?hair2:hair3);}}
+  // Eye catchlights, cheek planes, nose and mouth definition.
+  dot(X(exL)+1,X(ey)+1,'#fff8e8');dot(X(exR)+1,X(ey)+1,'#fff8e8');
+  D(X(cx-hw+2),X(ey+3),2,2,shade(skin,.13));D(X(cx+hw-4),X(ey+3),2,2,shade(skin,.13));
+  D(X(cx),X(ey+2),2,3,sk2);D(X(cx-2),X(my),8,1,lip);
+  if(!child){dot(X(cx-hw+3),X(ey+6),'#d98f82');dot(X(cx+hw-4),X(ey+6),'#d98f82');}
+  // Beard texture and age highlights.
+  if(bearded){for(let n=0;n<28;n++){const xx=X(cx-hw+1)+Math.floor(r()*Math.max(2,hw*4-2));const yy=X(my+2)+Math.floor(r()*Math.max(2,hb-my+5));dot(xx,yy,n%4===0?hair3:hair2);}}
+  if(old){D(X(cx-hw+2),X(ey+5),3,1,shade(skin,-.12));D(X(cx+hw-5),X(ey+5),3,1,shade(skin,-.12));}
+  // Fabric folds, stitching, metal glints and rank insignia.
+  for(let n=0;n<16;n++){const xx=X(cx-sw+2)+Math.floor(r()*Math.max(2,sw*4-4));const yy=X(ts+4)+Math.floor(r()*Math.max(2,BASEPH-ts-5));dot(xx,yy,n%3===0?cl3:cl2);}
+  D(X(cx-6),X(ts+4),3,2,cl3);D(X(cx+3),X(ts+7),2,5,cl2);
+  if(cls==='warrior'){D(X(cx-sw+2),X(ts+2),8,3,'#d7dce0');D(X(cx+sw-10),X(ts+2),8,3,'#87919b');}
+  if(ruler||heir){D(X(cx-3),X(ts+10),6,3,'#f1d071');dot(X(cx),X(ts+11),'#fff0a8');}
+  // Warm edge light separates the portrait from its house-coloured backdrop.
+  for(let n=0;n<8;n++){dot(2+Math.floor(r()*4),8+Math.floor(r()*(PH-16)),HO.light);dot(PW-6+Math.floor(r()*4),8+Math.floor(r()*(PH-16)),HO.light);}
+
   if(e.dead){const im=o.getImageData(0,0,PW,PH),q=im.data;for(let i=0;i<q.length;i+=4){const v=(q[i]*.3+q[i+1]*.59+q[i+2]*.11)*.85;q[i]=q[i+1]=q[i+2]=v;}o.putImageData(im,0,0);}
+  return out;}
+0);}
   return out;}
 
 // =====================================================================================================
@@ -20307,7 +20290,7 @@ const css=document.createElement('style');css.textContent=`
 let notesEl=null,panelEl=null;
 const PEOPLE=new Map();const remember=e=>{if(e&&e.id!=null){PEOPLE.delete(e.id);PEOPLE.set(e.id,e);}if(PEOPLE.size>800)PEOPLE.delete(PEOPLE.keys().next().value);return e;};
 const findP=id=>{const k=+id;return PEOPLE.get(k)||ents.find(o=>o.id===k)||(typeof PREG!=='undefined'&&PREG&&PREG.get&&PREG.get(k))||null;};
-function img(e,s,alt){remember(e);return `<img class="tmpt" src="${portraitURL(e)}" width="${PW*s}" height="${PH*s}" alt="${esc(alt||('Portrait of '+(e.name||'someone')))}">`;}
+function img(e,s,alt){remember(e);return `<img class="tmpt" src="${portraitURL(e)}" width="${BASEPW*s}" height="${BASEPH*s}" alt="${esc(alt||('Portrait of '+(e.name||'someone')))}">`;}
 function card(e,role){if(!e)return '';return `<button class="pc" data-tmp="${e.id}" aria-label="${esc((e.name||'Someone')+(role?', '+role:''))}">${img(e,2)}<b>${esc(e.name||'?')}</b>${role?`<span class="r">${esc(role)}</span>`:''}</button>`;}
 function notice(n){if(typeof document==='undefined')return;if(n.who)remember(n.who);
   if(!TM.on)return;if(TM.notes.some(o=>o.t===n.t))return;n.at=Date.now();TM.notes.unshift(n);if(TM.notes.length>4)TM.notes.length=4;drawNotes();}
@@ -20476,7 +20459,7 @@ i.kbic{display:inline-block;width:24px;height:24px;background:center/contain no-
 #insp.kbpp .wbhdr{display:none}
 #insp .ihead.kbph{align-items:flex-start;gap:12px;padding-top:2px}
 #insp .ihead.kbph .big{flex:none;font-size:0;line-height:0}
-#insp .ihead.kbph .big img.tmpt{width:80px;height:100px;border-width:3px;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+#insp .ihead.kbph .big img.tmpt{width:112px;height:140px;border-width:3px;box-shadow:0 3px 0 rgba(0,0,0,.45);border-color:#9a7441;background:#211711}
 #insp .ihead.kbph>div:last-child{min-width:0;flex:1}
 #insp .ihead.kbph h3{margin:2px 0 2px;overflow-wrap:anywhere;line-height:1.15}
 #insp .ihead.kbph .kbcls{display:inline-flex;align-items:center;gap:2px;margin-top:5px;padding:2px 8px 2px 4px;border-radius:999px;border:1px solid #8a7a3a;background:#3a3420;font-weight:700;font-size:13px}
