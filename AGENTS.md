@@ -29,7 +29,7 @@ Tests expect Chrome at `/usr/bin/google-chrome`; change `executable_path` in the
 - p: Elven People — dedicated cached elf silhouettes and role-specific in-world character sprites using existing race, age, job, and military state; no new simulation behavior or saved race state.
 - aa–ab: fantasy UI icons and visible equipped gear.
 - ac–ad: connected realm stewardship, war economy, and peace recovery.
-- ae: impact animations and world-action feedback; af: four-way character facing and state-driven movement/work/combat clips using the existing procedural character sprites.
+- ae: impact animations and world-action feedback; af: state-driven movement/work/combat timing that preserves native sprite art and facing.
 - ac: connected realm stewardship — same-kingdom towns, steward appointments, food relief, war/shortage unrest, dynasty petitions, town charters, growth effects, and rebellion.
 - ad: war economy and peace recovery — campaigns use provisions and materials; shortages strain loyalty and growth, while peace restores prestige and grants a short recovery period.
 - ae: impact animation and world-action feedback — pixel melee arcs and finisher cues, plus matching chop, mining, farming, and construction impacts with the existing spatial sound settings.
