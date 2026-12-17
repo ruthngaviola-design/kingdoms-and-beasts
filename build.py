@@ -36,7 +36,7 @@ if GITHUB_SOURCE.exists():
     if impact_pass.exists() and 'KB PASS AE: impact animation and world-action feedback' not in game:
         game = game.rstrip() + '\n<script>\n' + impact_pass.read_text(encoding='utf-8') + '\n</script>\n'
     people_animation = Path('final_af.js')
-    if people_animation.exists() and 'KB PASS AF: native-facing people motion and action animation states' not in game:
+    if people_animation.exists() and 'KB PASS AF: native-facing character motion, walk pacing, and idle breathing' not in game:
         game = game.rstrip() + '\n<script>\n' + people_animation.read_text(encoding='utf-8') + '\n</script>\n'
     for output in ('build.html', 'index.html', 'Kingdoms_and_Beasts.html'):
         Path(output).write_text(game, encoding='utf-8')
@@ -101,7 +101,7 @@ if Path('final_ad.js').exists() and 'KB PASS AD: war economy and peace recovery'
     s=s.rstrip()+'\n<script>\n'+Path('final_ad.js').read_text(encoding='utf-8')+'\n</script>\n'
 if Path('final_ae.js').exists() and 'KB PASS AE: impact animation and world-action feedback' not in s:
     s=s.rstrip()+'\n<script>\n'+Path('final_ae.js').read_text(encoding='utf-8')+'\n</script>\n'
-if Path('final_af.js').exists() and 'KB PASS AF: native-facing people motion and action animation states' not in s:
+if Path('final_af.js').exists() and 'KB PASS AF: native-facing character motion, walk pacing, and idle breathing' not in s:
     s=s.rstrip()+'\n<script>\n'+Path('final_af.js').read_text(encoding='utf-8')+'\n</script>\n'
 open('build.html','w').write(s)
 print(len(s))
