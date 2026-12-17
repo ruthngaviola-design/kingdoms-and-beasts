@@ -21498,4 +21498,181 @@ if(oldRuler)D.openRuler=function(){const r=oldRuler.apply(this,arguments);try{ca
   window.kbSettlementHousing={version:1,inspect:T=>T?townsFor(T).map(t=>({hallId:t.hall.id,x:t.hall.x,y:t.hall.y,population:t.pop,households:t.households,homes:t.homes,capacity:Math.round(t.capacity+(t.main?8:0)),need:t.need})):[]};
 })();
 </script>
+<script>
+/* KINGDOMS & BEASTS — DETAILED PIXEL CHARACTER PORTRAITS
+   Separate upper-body portrait renderer. World-map sprites and simulation art remain untouched. */
+(function(){
+  'use strict';
+  if(window.__kbPixelPortraitV1)return;
+  window.__kbPixelPortraitV1=true;
+
+  var CACHE=new Map(),MAX_CACHE=180;
+  var SKINS=[
+    ['#f2c9a5','#dba47f','#a96f55'],
+    ['#e8b98e','#c98d67','#8e5c49'],
+    ['#d99b70','#b87350','#754936'],
+    ['#bd805a','#965c42','#633c32'],
+    ['#8e5b43','#6d4033','#452b29'],
+    ['#f0d4b4','#d6ae8d','#9b735f']
+  ];
+  var HAIR=['#211d25','#35252a','#51352b','#754a32','#a16b3e','#c49a58','#d5c7a2','#a94c35','#55515a'];
+  var INK='#171923',DARK='#28232a',GOLD='#e7bd65',PARCH='#d8c59b';
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+  function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+  function rng(seed){var n=seed>>>0;return function(){n=(n+0x6D2B79F5)>>>0;var t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+  function hexOK(v){return typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);}
+  function hueColor(h,s,l){return 'hsl('+(h%360)+','+s+'%,'+l+'%)';}
+  function getAge(e){try{return typeof ageOf==='function'?ageOf(e):0;}catch(_){return 0;}}
+  function getRace(e){return String(e.race||(e.tribe&&e.tribe.race)||'human').toLowerCase();}
+  function getRole(e){
+    if(e.tribe&&e.tribe.chief===e)return 'Ruler';
+    if(e.kbGeneral||e.legendaryGeneral||e.general||e.tribe&&e.tribe.captain===e)return 'Commander';
+    if(e.militaryRole||e.role==='archer'||e.role==='cavalry')return 'Warrior';
+    var t=e.task&&e.task.type,r=e.task&&e.task.res;
+    if(t==='gather')return ({wood:'Woodcutter',stone:'Miner',farm:'Farmer',forage:'Forager',fish:'Fisher'}[r]||'Worker');
+    if(t==='build'||t==='repair')return 'Builder';
+    return e.profession||'Citizen';
+  }
+  function cacheKey(e){
+    var T=e.tribe||{},it=e.items||{},gear=Object.keys(it).sort().map(function(k){var x=it[k]||{};return k+':'+(x.k||'')+':'+(x.mat||'')+':'+(x.rar||0);}).join(',');
+    var traits=(e.traits||[]).slice().sort().join(',');
+    return [e.id,getRace(e),e.sex,e.skin,e.hairColor||'',Math.floor(getAge(e)/12),T.hue||0,T.era||0,getRole(e),e.kbPersonality||'',traits,gear].join('|');
+  }
+  function drawPortrait(e){
+    var key=cacheKey(e);
+    if(CACHE.has(key)){var old=CACHE.get(key);CACHE.delete(key);CACHE.set(key,old);return old;}
+    var c=document.createElement('canvas');c.width=128;c.height=160;
+    var g=c.getContext('2d',{alpha:false});
+    var art=document.createElement('canvas');art.width=64;art.height=80;
+    var p=art.getContext('2d',{alpha:false});p.imageSmoothingEnabled=false;
+    var seed=hash(String(e.id||0)+'|'+getRace(e)+'|'+(e.house||'')+'|'+(e.sex||''));
+    var random=rng(seed),race=getRace(e),T=e.tribe||{},age=getAge(e),role=getRole(e);
+    var hue=Number(T.hue);if(!Number.isFinite(hue))hue=205;
+    var bg=hueColor(hue,22,18),bg2=hueColor(hue+24,25,27);
+    var skin=SKINS[clamp(Number(e.skin)||0,0,SKINS.length-1)];
+    if(race==='orc'){skin=['#9eb47a','#718f5c','#455d42'];}
+    else if(race==='elf'){skin=['#efd0ad','#d5ad88','#98765f'];}
+    else if(race==='dwarf'){skin=['#e5b58c','#bd8662','#7e5342'];}
+    else if(race==='dragonblood'||(e.traits||[]).indexOf('targaryen')>=0){skin=['#efc5ad','#cf9480','#885c58'];}
+    var hair=hexOK(e.hairColor)?e.hairColor:HAIR[Math.floor(random()*HAIR.length)];
+    if((e.traits||[]).indexOf('targaryen')>=0)hair=random()<.65?'#d9d1c3':'#a94b42';
+    var cloth=hueColor(hue,34,clamp(34+(T.era||0)*1.4,32,48));
+    var clothHi=hueColor(hue,39,57),clothDark=hueColor(hue,34,22);
+    var metal=(T.era||0)>=5?'#aab6c0':'#9b8060',metalHi='#e0d1ae';
+    var leader=role==='Ruler',commander=role==='Commander',warrior=role==='Warrior';
+    var beard=race==='dwarf'||(e.sex!=='F'&&age>24&&random()>.42);
+    var helmet=!!(e.items&&(e.items.head||e.items.helmet));
+    var armor=!!(e.items&&(e.items.armor||e.items.chest||e.items.body))||warrior||commander;
+    var trait=(e.kbPersonality||'').toLowerCase();
+    var expression=trait==='ruthless'||trait==='cruel'?'stern':trait==='kind'||trait==='compassionate'?'soft':trait==='brave'||trait==='ambitious'?'bold':'neutral';
+    function rect(x,y,w,h,color){p.fillStyle=color;p.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+    function dot(x,y,color){rect(x,y,1,1,color);}
+    function outline(x,y,w,h){rect(x-1,y-1,w+2,h+2,INK);}
+    // Pixel-built backdrop: muted realm colours and distant keep silhouettes.
+    rect(0,0,64,80,bg);rect(0,0,64,48,bg2);
+    for(var i=0;i<22;i++){var bx=Math.floor(random()*64),by=Math.floor(random()*42);rect(bx,by,1+Math.floor(random()*4),1, hueColor(hue+random()*40,18,32+random()*15));}
+    rect(4,34,9,18,'#252630');rect(7,28,3,6,'#383540');rect(6,25,5,3,'#383540');
+    rect(49,31,10,21,'#252630');rect(52,26,4,5,'#383540');rect(51,23,6,3,'#383540');
+    rect(0,52,64,28,'#191c25');
+    // Rear cloak, shoulder silhouette and upper torso.
+    if(leader||commander){outline(8,49,48,32);rect(9,50,46,30,leader?'#702f35':'#4a3430');rect(12,54,40,26,leader?'#913d42':'#665044');}
+    else{outline(10,51,44,29);rect(11,52,42,28,clothDark);rect(14,53,36,27,cloth);}
+    // Neck and ears.
+    outline(27,39,10,13);rect(28,40,8,12,skin[1]);rect(29,42,6,8,skin[0]);
+    if(race==='elf'){rect(20,25,9,3,skin[1]);rect(35,25,9,3,skin[1]);dot(20,24,skin[0]);dot(43,24,skin[0]);}
+    else if(race==='orc'){rect(20,27,5,5,skin[1]);rect(39,27,5,5,skin[1]);}
+    else if(race==='dwarf'){rect(21,28,5,5,skin[1]);rect(38,28,5,5,skin[1]);}
+    else if(['cat','fox','wolf','dog','rabbit'].indexOf(race)>=0){rect(23,15,5,8,skin[1]);rect(36,15,5,8,skin[1]);rect(24,14,3,5,skin[0]);rect(37,14,3,5,skin[0]);}
+    else{rect(23,29,4,6,skin[1]);rect(37,29,4,6,skin[1]);}
+    // Head silhouette and face planes.
+    outline(22,12,20,29);rect(23,13,18,27,skin[1]);rect(24,14,16,24,skin[0]);
+    rect(24,31,16,6,skin[1]);rect(27,35,10,3,skin[0]);
+    // Cheeks and nose.
+    rect(24,27,4,5,skin[0]);rect(36,27,4,5,skin[0]);rect(31,24,3,8,skin[1]);dot(32,29,skin[2]);
+    // Hair cap, side locks and fringe.
+    outline(21,10,22,12);rect(22,11,20,10,hair);rect(23,12,18,5,hair);
+    rect(21,17,3,14,hair);rect(40,17,3,14,hair);
+    rect(23,18,5,3,hair);rect(28,17,5,2,hair);rect(34,18,5,3,hair);
+    if(race==='elf'){rect(20,10,3,5,hair);rect(41,10,3,5,hair);rect(22,21,2,8,hair);rect(40,21,2,8,hair);}
+    if(race==='dwarf'){rect(20,19,4,15,hair);rect(40,19,4,15,hair);}
+    if(['cat','fox','wolf','dog','rabbit'].indexOf(race)>=0){rect(22,6,5,7,hair);rect(37,6,5,7,hair);}
+    // Eyes, brows and expression.
+    var brow=expression==='stern'?'#292029':hair;
+    rect(26,23,5,2,brow);rect(34,23,5,2,brow);
+    rect(27,25,3,2,'#f0e8d5');rect(35,25,3,2,'#f0e8d5');
+    var eye=(e.eyeColor&&hexOK(e.eyeColor))?e.eyeColor:(race==='orc'?'#d2a84d':'#536d78');
+    dot(29,25,eye);dot(36,25,eye);dot(29,26,INK);dot(36,26,INK);
+    if(expression==='stern'){rect(26,22,5,1,INK);rect(34,22,5,1,INK);}
+    else if(expression==='soft'){dot(26,22,skin[0]);dot(38,22,skin[0]);}
+    rect(31,31,2,2,skin[2]);
+    if(expression==='bold'){rect(29,34,7,1,'#5a2528');dot(32,35,'#f3d5c2');}
+    else{rect(30,34,5,1,'#713c3b');}
+    // Race-specific facial details.
+    if(race==='orc'){rect(25,29,3,2,skin[2]);rect(37,29,3,2,skin[2]);rect(25,34,2,4,'#eee0bd');rect(38,34,2,4,'#eee0bd');}
+    if(race==='dwarf'){rect(25,31,14,8,hair);rect(24,33,3,7,hair);rect(37,33,3,7,hair);rect(28,31,8,3,skin[0]);}
+    if(beard&&race!=='dwarf'){rect(25,33,14,5,hair);rect(27,37,10,3,hair);dot(30,39,skin[0]);}
+    if(age>48){dot(25,29,skin[2]);dot(39,29,skin[2]);rect(27,38,2,1,skin[2]);rect(36,38,2,1,skin[2]);}
+    // Shoulders, sleeves, tunic and chestplate.
+    outline(10,51,44,30);
+    rect(11,52,42,28,clothDark);rect(14,53,36,27,cloth);
+    rect(11,52,9,15,clothHi);rect(44,52,9,15,clothHi);
+    rect(19,51,26,8,cloth);rect(20,58,24,22,clothDark);
+    rect(22,59,20,19,cloth);
+    if(armor){rect(18,53,28,20,metal);rect(20,54,24,17,'#68727d');rect(22,56,20,12,metal);rect(23,57,18,2,metalHi);rect(30,55,4,18,'#48515c');rect(20,68,24,2,metalHi);}
+    else{rect(28,54,8,20,clothHi);rect(30,55,4,17,clothDark);}
+    // Belt, brooch and realm insignia.
+    rect(20,72,24,3,leader?GOLD:'#49352d');rect(29,71,6,5,leader?'#f4d98d':'#9a815c');
+    if(leader){rect(28,57,8,8,'#b48b43');dot(31,60,'#fff0b2');}
+    else if(commander){rect(28,57,8,5,'#c18b55');rect(30,58,4,3,'#f3d49b');}
+    else{dot(31,60,metalHi);dot(32,61,metalHi);}
+    // Optional head equipment and ruler's crown.
+    if(helmet){rect(22,10,20,7,metal);rect(20,15,24,3,metalHi);rect(29,8,6,4,metal);}
+    else if(leader){rect(22,9,20,3,GOLD);rect(23,6,3,5,GOLD);rect(30,4,4,7,GOLD);rect(38,6,3,5,GOLD);dot(31,7,'#d84c43');}
+    else if(commander){rect(24,9,16,3,metal);rect(28,6,8,4,metalHi);}
+    // Hair highlights, scars and individual marks.
+    for(var h=0;h<5;h++){var hx=24+Math.floor(random()*16),hy=12+Math.floor(random()*5);dot(hx,hy,HAIR[(HAIR.indexOf(hair)+1+HAIR.length)%HAIR.length]);}
+    if(e.scars||e.wounded){rect(36,27,1,5,'#b86c5b');}
+    if(e.items&&e.items.amulet){rect(30,64,4,5,GOLD);dot(31,65,'#fff0b2');}
+    // Small profession accents are part of the portrait, not map sprites.
+    if(role==='Warrior'||role==='Commander'){rect(46,60,3,15,'#70513b');rect(45,58,5,3,metalHi);rect(47,55,2,7,metal);}
+    else if(role==='Ruler'){rect(46,58,3,12,GOLD);rect(45,57,5,2,'#fff0b2');}
+    else if(role==='Farmer'||role==='Woodcutter'||role==='Miner'){rect(48,61,2,11,'#9c7045');rect(47,59,4,3,'#d2b17b');}
+    // Soft pixel frame and subtle lower vignette.
+    rect(0,0,64,2,'#b79a68');rect(0,78,64,2,'#b79a68');rect(0,0,2,80,'#b79a68');rect(62,0,2,80,'#b79a68');
+    rect(3,3,1,1,'#e5cb91');rect(60,3,1,1,'#e5cb91');rect(3,76,1,1,'#e5cb91');rect(60,76,1,1,'#e5cb91');
+    g.imageSmoothingEnabled=false;g.clearRect(0,0,128,160);g.drawImage(art,0,0,128,160);
+    var url=c.toDataURL('image/png');
+    CACHE.set(key,url);while(CACHE.size>MAX_CACHE)CACHE.delete(CACHE.keys().next().value);
+    return url;
+  }
+  function currentCharacter(){try{return typeof selected!=='undefined'?selected:null;}catch(_){return null;}}
+  function refresh(){
+    try{
+      var panel=document.getElementById('insp'),card=panel&&panel.querySelector('.kb-living-intel');
+      var img=card&&card.querySelector('.kb-person-portrait'),e=currentCharacter();
+      if(!img||!e||e.dead)return;
+      var url=drawPortrait(e);
+      if(img.getAttribute('src')!==url)img.src=url;
+      img.alt='Detailed 16-bit upper-body portrait of '+(e.name||'character');
+      img.setAttribute('loading','eager');
+      img.style.width='96px';img.style.height='120px';img.style.objectFit='cover';img.style.padding='0';img.style.borderRadius='8px';
+    }catch(_){}
+  }
+  var style=document.createElement('style');style.id='kb-pixel-portrait-style';
+  style.textContent='.kb-living-intel .kb-person-hero{align-items:flex-start;gap:13px}.kb-living-intel .kb-person-portrait{width:96px;height:120px;object-fit:cover;padding:0;border-radius:8px;image-rendering:pixelated;image-rendering:crisp-edges;background:#252630;border:2px solid #b99a61;box-shadow:0 3px 12px #0007}.kb-living-intel .kb-person-meta{padding-top:7px}';
+  document.head.appendChild(style);
+  var base=window.updateInspector;
+  if(typeof base==='function'){
+    window.updateInspector=function(){
+      var result=base.apply(this,arguments);refresh();return result;
+    };
+  }
+  var panel=document.getElementById('insp');
+  if(panel&&typeof MutationObserver!=='undefined'){
+    new MutationObserver(function(){refresh();}).observe(panel,{childList:true,subtree:true});
+  }
+  window.kbCharacterPortraits={version:1,style:'16-bit pixel art',composition:'upper-body',render:drawPortrait,clearCache:function(){CACHE.clear();},cacheSize:function(){return CACHE.size;}};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
+})();
+</script>
 </body>
