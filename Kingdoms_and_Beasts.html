@@ -16430,48 +16430,7 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
      return c&&c.toDataURL?c.toDataURL():'';
    }catch(err){return '';}
  }
- function addStyles(){
-   if(document.getElementById('kb-living-intel-style'))return;
-   const st=document.createElement('style');st.id='kb-living-intel-style';
-   st.textContent=`
-   .kb-intel-card{margin:12px 0;padding:12px;border:1px solid rgba(218,190,130,.3);border-radius:13px;background:linear-gradient(145deg,rgba(48,39,30,.96),rgba(24,31,35,.96));color:#f4ead8;box-shadow:0 5px 18px #0003}
-   .kb-person-hero{display:flex;gap:12px;align-items:center}.kb-person-portrait{width:76px;height:100px;object-fit:contain;image-rendering:pixelated;background:radial-gradient(circle,#76634a,#272b2a);border:2px solid #b99a61;border-radius:10px;padding:5px;flex:none}
-   .kb-person-meta{min-width:0}.kb-person-meta b{display:block;font:800 16px Cinzel,serif;color:#f4d89c}.kb-person-meta small{display:block;color:#c9c0ae;margin-top:4px}
-   .kb-trait-pill{display:inline-block;padding:4px 9px;margin-top:6px;border-radius:99px;background:#82633a;color:#fff1d0;font-size:11px;font-weight:800}
-   .kb-chat-line{margin:10px 0 0;padding:10px;border-left:3px solid #c59b57;background:#ffffff0a;border-radius:0 8px 8px 0;font-size:13px;line-height:1.55}
-   .kb-chat-line b{color:#f3d69a}.kb-intel-btn{margin-top:9px;border:1px solid #a98b5b;border-radius:8px;background:#6f542f;color:#fff4dc;padding:8px 11px;font-weight:800;cursor:pointer}
-   .kb-news-item{padding:8px 0;border-top:1px solid #ffffff18;font-size:12px;line-height:1.45}.kb-news-item b{display:block;color:#f1d39a}.kb-news-item small{color:#c2b9a8}
-   .kb-news-item[data-kind="war"],.kb-news-item[data-kind="warning"]{border-left:2px solid #c66b58;padding-left:8px}
-   .kb-intel-head{font:800 13px Cinzel,serif;color:#f1d39a;margin-bottom:7px;letter-spacing:.04em}
-   `;
-   document.head.appendChild(st);
- }
- function addPanel(){
-   const panel=document.getElementById('insp'),e=selected;
-   if(!panel||!e||!e.tribe||e.kind!=='human'||panel.querySelector('.kb-living-intel'))return;
-   addStyles();
-   const T=e.tribe,B=book(T),P=speak(e),d=document.createElement('section');
-   d.className='kb-intel-card kb-living-intel';
-   const src=portraitURL(e),trait=P.trait;
-   d.innerHTML='<div class="kb-intel-head">CHARACTER PROFILE</div><div class="kb-person-hero">'+(src?'<img class="kb-person-portrait" src="'+src+'" alt="Pixel portrait of '+safe(e.name)+'">':'')+
-    '<div class="kb-person-meta"><b>'+safe(e.name)+'</b><small>'+safe(P.role)+' · '+safe(T.name)+'</small><span class="kb-trait-pill">'+safe(trait)+'</span></div></div>'+
-    '<div class="kb-chat-line"><b>'+safe(e.name)+' says:</b><br>“'+safe(P.line)+'”</div>'+
-    '<button type="button" class="kb-intel-btn" data-kb-chat>💬 Talk to '+safe(e.name)+'</button>'+
-    '<div class="kb-intel-head" style="margin-top:14px">LATEST REALM NEWS</div>'+
-    ((B.items||[]).slice(-3).reverse().map(n=>'<div class="kb-news-item" data-kind="'+safe(n.kind)+'"><b>'+safe(n.title)+'</b>'+safe(n.detail)+'<small> · Year '+n.year+'</small></div>').join('')||'<div class="kb-news-item">No major news has been recorded yet. The realm is waiting for its next story.</div>');
-   panel.appendChild(d);
-   d.querySelector('[data-kb-chat]').addEventListener('click',()=>{
-     const next=speak(e),line=document.createElement('div');line.className='kb-chat-line';
-     line.innerHTML='<b>'+safe(next.name)+':</b><br>“'+safe(next.line)+'”';
-     const prior=d.querySelector('.kb-chat-line');if(prior)prior.replaceWith(line);
-   });
- }
- const inspectorBase=window.updateInspector;
- if(typeof inspectorBase==='function')window.updateInspector=function(){
-   const out=inspectorBase.apply(this,arguments);
-   try{const panel=document.getElementById('insp');if(panel){panel.querySelectorAll('.kb-living-intel').forEach(n=>n.remove());addPanel();}}catch(e){}
-   return out;
- };
+ // Character Profile / Talk to / Latest Realm News UI intentionally removed.
  // Seed an initial snapshot when a realm is first encountered, so the news panel
  // has a useful baseline and later reports are based on actual simulation changes.
  window.kbLivingIntelligence={speak,news:T=>T&&book(T).items.slice(),sample};
