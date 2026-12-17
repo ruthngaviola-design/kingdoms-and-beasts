@@ -16374,7 +16374,7 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
  function sample(T){
    if(!T||T.dead||T.fresh)return;
    const B=book(T),pop=T.pop||0,wars=T.wars&&T.wars.size||0;
-   const buildings=(buildings||[]).filter(b=>!b.dead&&b.tribe===T).length;
+   const buildingCount=buildings.filter(b=>!b.dead&&b.tribe===T).length;
    const ruler=T.chief&&T.chief.id;
    if(B.lastPop===0&&pop>0)publish(T,'A settlement takes root',T.name+' begins to gather people and families.','growth');
    if(pop>=B.lastPop+8)publish(T,'Population is growing',T.name+' has grown to '+pop+' people. New homes and food supplies will matter.','growth');
@@ -16385,15 +16385,15 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
      const old=(T.members||[]).find(e=>e.id===B.lastRuler),now=(T.members||[]).find(e=>e.id===ruler);
      publish(T,'A new ruler takes the throne',(old&&old.name||'The former ruler')+' has been succeeded by '+(now&&now.name||'a new ruler')+'.','dynasty');
    }
-   if(buildings>=B.lastBuildings+4)publish(T,'The settlement expands',T.name+' has added new structures. Its town is changing.','building');
+   if(buildingCount>=B.lastBuildings+4)publish(T,'The settlement expands',T.name+' has added new structures. Its town is changing.','building');
    if(T.era!==B.lastEra)publish(T,'A new age begins',T.name+' enters '+((typeof ERAS!=='undefined'&&ERAS[T.era]&&ERAS[T.era].name)||'a new era')+'.','era');
-   B.lastPop=pop;B.lastWars=wars;B.lastRuler=ruler;B.lastBuildings=buildings;B.lastEra=T.era;
+   B.lastPop=pop;B.lastWars=wars;B.lastRuler=ruler;B.lastBuildings=buildingCount;B.lastEra=T.era;
    B.last=tickN||0;
  }
  const aiBase=window.tribeAI;
  if(typeof aiBase==='function')window.tribeAI=function(T){
    const result=aiBase.apply(this,arguments);
-   try{if(T&&!T.dead&&(window.tickN||0)%420===T.id%420)sample(T);}catch(e){}
+   try{if(T&&!T.dead&&tickN%420===T.id%420)sample(T);}catch(e){}
    return result;
  };
 
@@ -16447,7 +16447,7 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
    document.head.appendChild(st);
  }
  function addPanel(){
-   const panel=document.getElementById('insp'),e=window.selected;
+   const panel=document.getElementById('insp'),e=selected;
    if(!panel||!e||!e.tribe||e.kind!=='human'||panel.querySelector('.kb-living-intel'))return;
    addStyles();
    const T=e.tribe,B=book(T),P=speak(e),d=document.createElement('section');
