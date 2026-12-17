@@ -13646,7 +13646,7 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
     window.updateInspector=function(){
       const r=oldInspector.apply(this,arguments);
       try{
-        const e=window.selected;
+        const e=selected;
         if(!e || !e.tribe || e.kind!=='human')return r;
         const s=e.kbSocial;
         if(!s)return r;
@@ -16352,7 +16352,7 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const alive=e=>!!(e&&!e.dead&&e.kind==='human');
  const safe=(v)=>String(v==null?'':v).replace(/[<>]/g,'');
- const yearNow=()=>Math.floor(Number(window.year)||0);
+ const yearNow=()=>Math.floor(Number(year)||0);
  const traitList=['Ambitious','Loyal','Compassionate','Ruthless','Diplomatic','Cunning','Brave','Jealous','Scholarly','Proud','Generous','Suspicious'];
  const pick=(a,n)=>a[Math.abs(n||0)%a.length];
  function profile(e){
@@ -16374,7 +16374,7 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
  function sample(T){
    if(!T||T.dead||T.fresh)return;
    const B=book(T),pop=T.pop||0,wars=T.wars&&T.wars.size||0;
-   const buildings=(window.buildings||[]).filter(b=>!b.dead&&b.tribe===T).length;
+   const buildings=(buildings||[]).filter(b=>!b.dead&&b.tribe===T).length;
    const ruler=T.chief&&T.chief.id;
    if(B.lastPop===0&&pop>0)publish(T,'A settlement takes root',T.name+' begins to gather people and families.','growth');
    if(pop>=B.lastPop+8)publish(T,'Population is growing',T.name+' has grown to '+pop+' people. New homes and food supplies will matter.','growth');
@@ -16386,9 +16386,9 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
      publish(T,'A new ruler takes the throne',(old&&old.name||'The former ruler')+' has been succeeded by '+(now&&now.name||'a new ruler')+'.','dynasty');
    }
    if(buildings>=B.lastBuildings+4)publish(T,'The settlement expands',T.name+' has added new structures. Its town is changing.','building');
-   if(T.era!==B.lastEra)publish(T,'A new age begins',T.name+' enters '+((window.ERAS&&ERAS[T.era]&&ERAS[T.era].name)||'a new era')+'.','era');
+   if(T.era!==B.lastEra)publish(T,'A new age begins',T.name+' enters '+((typeof ERAS!=='undefined'&&ERAS[T.era]&&ERAS[T.era].name)||'a new era')+'.','era');
    B.lastPop=pop;B.lastWars=wars;B.lastRuler=ruler;B.lastBuildings=buildings;B.lastEra=T.era;
-   B.last=window.tickN||0;
+   B.last=tickN||0;
  }
  const aiBase=window.tribeAI;
  if(typeof aiBase==='function')window.tribeAI=function(T){
