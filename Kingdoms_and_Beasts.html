@@ -16321,6 +16321,163 @@ Family trees use existing parent, spouse, child, house and ruler records. Inheri
 })();
 </script>
 
+
+<script>
+/* KB VISUAL STABILITY + LIVING REALM INTELLIGENCE
+   Isolates canvas state per frame and adds simulation-grounded character dialogue/news.
+   This is an in-game authored simulation layer, not a live external LLM connection. */
+(function(){
+ 'use strict';
+ if(window.__kbLivingIntelligenceV1)return;
+ window.__kbLivingIntelligenceV1=true;
+
+ // Prevent canvas state (alpha, transforms, filters, composite mode, shadows) from
+ // leaking between frames when an effect or sprite renderer exits early.
+ const canvas=document.getElementById('c');
+ const renderBase=window.render;
+ if(canvas&&renderBase){
+   const g=canvas.getContext('2d');
+   window.render=function(){
+     g.save();
+     try{
+       g.setTransform(1,0,0,1,0,0);
+       g.globalAlpha=1;g.globalCompositeOperation='source-over';
+       g.filter='none';g.shadowBlur=0;g.shadowColor='rgba(0,0,0,0)';
+       g.imageSmoothingEnabled=false;
+       return renderBase.apply(this,arguments);
+     }finally{g.restore();}
+   };
+ }
+
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const alive=e=>!!(e&&!e.dead&&e.kind==='human');
+ const safe=(v)=>String(v==null?'':v).replace(/[<>]/g,'');
+ const yearNow=()=>Math.floor(Number(window.year)||0);
+ const traitList=['Ambitious','Loyal','Compassionate','Ruthless','Diplomatic','Cunning','Brave','Jealous','Scholarly','Proud','Generous','Suspicious'];
+ const pick=(a,n)=>a[Math.abs(n||0)%a.length];
+ function profile(e){
+   if(!e)return null;
+   const trait=e.kbPersonality||(e.kbCharacterSociety&&e.kbCharacterSociety.trait)||pick(traitList,e.id);
+   e.kbPersonality=trait;
+   return trait;
+ }
+ function book(T){
+   return T.kbLivingNews||(T.kbLivingNews={items:[],last:0,lastPop:T.pop||0,lastWars:0,lastRuler:T.chief&&T.chief.id,lastBuildings:0,lastEra:T.era});
+ }
+ function publish(T,title,detail,kind){
+   const B=book(T),stamp=yearNow();
+   const last=B.items[B.items.length-1];
+   if(last&&last.title===title&&last.year===stamp)return;
+   B.items.push({year:stamp,title,detail,kind:kind||'realm'});
+   if(B.items.length>24)B.items.shift();
+ }
+ function sample(T){
+   if(!T||T.dead||T.fresh)return;
+   const B=book(T),pop=T.pop||0,wars=T.wars&&T.wars.size||0;
+   const buildings=(window.buildings||[]).filter(b=>!b.dead&&b.tribe===T).length;
+   const ruler=T.chief&&T.chief.id;
+   if(B.lastPop===0&&pop>0)publish(T,'A settlement takes root',T.name+' begins to gather people and families.','growth');
+   if(pop>=B.lastPop+8)publish(T,'Population is growing',T.name+' has grown to '+pop+' people. New homes and food supplies will matter.','growth');
+   if(pop<=B.lastPop-8)publish(T,'The people are fewer',T.name+' has lost population. The realm must recover and protect its households.','warning');
+   if(wars>B.lastWars)publish(T,'War reaches the realm',T.name+' is now involved in '+wars+' active conflict(s).','war');
+   if(wars<B.lastWars&&B.lastWars>0)publish(T,'A conflict has ended',T.name+' has fewer active wars. The people may begin rebuilding.','peace');
+   if(ruler&&B.lastRuler&&ruler!==B.lastRuler){
+     const old=(T.members||[]).find(e=>e.id===B.lastRuler),now=(T.members||[]).find(e=>e.id===ruler);
+     publish(T,'A new ruler takes the throne',(old&&old.name||'The former ruler')+' has been succeeded by '+(now&&now.name||'a new ruler')+'.','dynasty');
+   }
+   if(buildings>=B.lastBuildings+4)publish(T,'The settlement expands',T.name+' has added new structures. Its town is changing.','building');
+   if(T.era!==B.lastEra)publish(T,'A new age begins',T.name+' enters '+((window.ERAS&&ERAS[T.era]&&ERAS[T.era].name)||'a new era')+'.','era');
+   B.lastPop=pop;B.lastWars=wars;B.lastRuler=ruler;B.lastBuildings=buildings;B.lastEra=T.era;
+   B.last=window.tickN||0;
+ }
+ const aiBase=window.tribeAI;
+ if(typeof aiBase==='function')window.tribeAI=function(T){
+   const result=aiBase.apply(this,arguments);
+   try{if(T&&!T.dead&&(window.tickN||0)%420===T.id%420)sample(T);}catch(e){}
+   return result;
+ };
+
+ function speak(e){
+   const T=e&&e.tribe,trait=profile(e)||'Thoughtful',name=safe(e.name||'Citizen');
+   const thought=e.thought&&String(e.thought).trim();
+   const wars=T&&T.wars&&(T.wars.size||0),pop=T&&T.pop||0,food=T&&T.food||0;
+   const role=e===T?.chief?'the ruler':e.kbGeneral?'a military commander':e.adult?'a citizen':'a young member of the realm';
+   const open={
+    Ambitious:['I want my family to rise.','There is more I could achieve if the court would notice me.'],
+    Loyal:['I will stand by my people.','A promise to this realm is not easily broken.'],
+    Compassionate:['We should make sure no family is left behind.','A strong kingdom is one where ordinary people can live safely.'],
+    Ruthless:['Mercy is costly when danger is near.','Weakness invites enemies. I would rather act first.'],
+    Diplomatic:['There is usually a way to settle this without bloodshed.','A wise ruler listens before making demands.'],
+    Cunning:['Not every plan should be spoken aloud.','I watch what people do, not only what they say.'],
+    Brave:['I will not abandon our people when danger comes.','Let them remember that we stood our ground.'],
+    Jealous:['Some people receive praise too easily.','I wonder who the court will favour next.'],
+    Scholarly:['Knowledge can change the fate of this realm.','We should learn from the world beyond our borders.'],
+    Proud:['Our name and traditions deserve respect.','I will not see our house treated as insignificant.'],
+    Generous:['A little help can change a family’s whole future.','We should share what the harvest has given us.'],
+    Suspicious:['I trust few promises without proof.','Someone is always watching the throne.']
+   };
+   let line=pick(open[trait]||open.Loyal,e.id+(window.tickN||0));
+   if(wars)line=trait==='Brave'?'Our people need courage while the war continues.':trait==='Diplomatic'?'I hope the fighting can end before more families suffer.':line;
+   else if(food<Math.max(15,pop*1.2))line='Food is becoming scarce. We need a better harvest and careful stores.';
+   else if(pop>35)line='Our settlement is growing. We need room for new families and craftspeople.';
+   if(thought&&thought!=='...')line+=' I have been thinking: “'+thought.slice(0,105)+'”';
+   return {name,trait,role,line,year:yearNow()};
+ }
+ function portraitURL(e){
+   try{
+     const race=e.race||'human',era=e.tribe&&e.tribe.era||0,hue=e.tribe&&e.tribe.hue||30;
+     const c=window.personSprite?window.personSprite(era,hue,e.skin,e.sex,0,race,e.id%5,race==='human'?e.hairColor:null):null;
+     return c&&c.toDataURL?c.toDataURL():'';
+   }catch(err){return '';}
+ }
+ function addStyles(){
+   if(document.getElementById('kb-living-intel-style'))return;
+   const st=document.createElement('style');st.id='kb-living-intel-style';
+   st.textContent=`
+   .kb-intel-card{margin:12px 0;padding:12px;border:1px solid rgba(218,190,130,.3);border-radius:13px;background:linear-gradient(145deg,rgba(48,39,30,.96),rgba(24,31,35,.96));color:#f4ead8;box-shadow:0 5px 18px #0003}
+   .kb-person-hero{display:flex;gap:12px;align-items:center}.kb-person-portrait{width:76px;height:100px;object-fit:contain;image-rendering:pixelated;background:radial-gradient(circle,#76634a,#272b2a);border:2px solid #b99a61;border-radius:10px;padding:5px;flex:none}
+   .kb-person-meta{min-width:0}.kb-person-meta b{display:block;font:800 16px Cinzel,serif;color:#f4d89c}.kb-person-meta small{display:block;color:#c9c0ae;margin-top:4px}
+   .kb-trait-pill{display:inline-block;padding:4px 9px;margin-top:6px;border-radius:99px;background:#82633a;color:#fff1d0;font-size:11px;font-weight:800}
+   .kb-chat-line{margin:10px 0 0;padding:10px;border-left:3px solid #c59b57;background:#ffffff0a;border-radius:0 8px 8px 0;font-size:13px;line-height:1.55}
+   .kb-chat-line b{color:#f3d69a}.kb-intel-btn{margin-top:9px;border:1px solid #a98b5b;border-radius:8px;background:#6f542f;color:#fff4dc;padding:8px 11px;font-weight:800;cursor:pointer}
+   .kb-news-item{padding:8px 0;border-top:1px solid #ffffff18;font-size:12px;line-height:1.45}.kb-news-item b{display:block;color:#f1d39a}.kb-news-item small{color:#c2b9a8}
+   .kb-news-item[data-kind="war"],.kb-news-item[data-kind="warning"]{border-left:2px solid #c66b58;padding-left:8px}
+   .kb-intel-head{font:800 13px Cinzel,serif;color:#f1d39a;margin-bottom:7px;letter-spacing:.04em}
+   `;
+   document.head.appendChild(st);
+ }
+ function addPanel(){
+   const panel=document.getElementById('insp'),e=window.selected;
+   if(!panel||!e||!e.tribe||e.kind!=='human'||panel.querySelector('.kb-living-intel'))return;
+   addStyles();
+   const T=e.tribe,B=book(T),P=speak(e),d=document.createElement('section');
+   d.className='kb-intel-card kb-living-intel';
+   const src=portraitURL(e),trait=P.trait;
+   d.innerHTML='<div class="kb-intel-head">CHARACTER PROFILE</div><div class="kb-person-hero">'+(src?'<img class="kb-person-portrait" src="'+src+'" alt="Pixel portrait of '+safe(e.name)+'">':'')+
+    '<div class="kb-person-meta"><b>'+safe(e.name)+'</b><small>'+safe(P.role)+' · '+safe(T.name)+'</small><span class="kb-trait-pill">'+safe(trait)+'</span></div></div>'+
+    '<div class="kb-chat-line"><b>'+safe(e.name)+' says:</b><br>“'+safe(P.line)+'”</div>'+
+    '<button type="button" class="kb-intel-btn" data-kb-chat>💬 Talk to '+safe(e.name)+'</button>'+
+    '<div class="kb-intel-head" style="margin-top:14px">LATEST REALM NEWS</div>'+
+    ((B.items||[]).slice(-3).reverse().map(n=>'<div class="kb-news-item" data-kind="'+safe(n.kind)+'"><b>'+safe(n.title)+'</b>'+safe(n.detail)+'<small> · Year '+n.year+'</small></div>').join('')||'<div class="kb-news-item">No major news has been recorded yet. The realm is waiting for its next story.</div>');
+   panel.appendChild(d);
+   d.querySelector('[data-kb-chat]').addEventListener('click',()=>{
+     const next=speak(e),line=document.createElement('div');line.className='kb-chat-line';
+     line.innerHTML='<b>'+safe(next.name)+':</b><br>“'+safe(next.line)+'”';
+     const prior=d.querySelector('.kb-chat-line');if(prior)prior.replaceWith(line);
+   });
+ }
+ const inspectorBase=window.updateInspector;
+ if(typeof inspectorBase==='function')window.updateInspector=function(){
+   const out=inspectorBase.apply(this,arguments);
+   try{const panel=document.getElementById('insp');if(panel){panel.querySelectorAll('.kb-living-intel').forEach(n=>n.remove());addPanel();}}catch(e){}
+   return out;
+ };
+ // Seed an initial snapshot when a realm is first encountered, so the news panel
+ // has a useful baseline and later reports are based on actual simulation changes.
+ window.kbLivingIntelligence={speak,news:T=>T&&book(T).items.slice(),sample};
+})();
+</script>
+
 </body>
 </html>
 
