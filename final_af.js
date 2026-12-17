@@ -1,11 +1,11 @@
-// KB PASS AF: native-facing people motion and action animation states
+// KB PASS AF: native-facing character motion, walk pacing, and idle breathing
 // Reuses the game's role sprites, gear layers, work poses, combat and death FX.
 (function(){
   'use strict';
   try{
     if(window.kbPeopleAnimation)return;
     const clips={
-      idle:{frames:8,fps:2,loop:true},walk:{frames:8,fps:12,loop:true},run:{frames:8,fps:20,loop:true},
+      idle:{frames:4,fps:2,loop:true},walk:{frames:4,fps:8,loop:true},run:{frames:4,fps:12,loop:true},
       chop:{frames:12,fps:14,loop:true},mine:{frames:12,fps:12,loop:true},harvest:{frames:8,fps:10,loop:true},
       build:{frames:12,fps:12,loop:true},repair:{frames:8,fps:10,loop:true},attack:{frames:8,fps:18,loop:false},
       ranged:{frames:8,fps:18,loop:false},hit:{frames:6,fps:12,loop:false},death:{frames:8,fps:9,loop:false}
@@ -40,6 +40,18 @@
     }
     window.kbPeopleAnimation={clips,state:e=>actionState(e),frame:e=>frameData(e),enabled:true};
 
+    // Keep pixel-art steps crisp: use the existing four poses at a slower walk rate,
+    // then quicken them slightly for running instead of inventing extra sprite views.
+    {const old=animF;animF=function(e){
+      if(!window.kbPeopleAnimation.enabled||!e||e.kind!=='human'||!e.tribe)return old.apply(this,arguments);
+      const state=actionState(e);
+      if(state==='walk'||state==='run'){
+        const fps=state==='run'?12:8;
+        return Math.floor((frame+e.id*3)/(60/fps))%4;
+      }
+      return old.apply(this,arguments);
+    };}
+
     // Keep the existing held-tool animation synchronized with the action clip.
     {const old=toolUse;toolUse=function(e,T,lungeF){
       const u=old.apply(this,arguments);if(!e||!e.task)return u;
@@ -65,7 +77,14 @@
     {const old=drawPersonPx;drawPersonPx=function(e){
       if(!window.kbPeopleAnimation.enabled||!e||e.kind!=='human'||!e.tribe)return old.apply(this,arguments);
       const d=frameData(e);
-      e._kbPeoplePose=d.state==='walk'?Math.floor((frame+e.id*3)/5)%4:d.state==='run'?Math.floor((frame+e.id*3)/3)%4:d.pose;
+      e._kbPeoplePose=(d.state==='walk'||d.state==='run')?animF(e):d.pose;
+      const ti=typeof tileI==='function'?tileI(e.x,e.y):-1;
+      const grounded=ti>=0&&ti<W*H&&height[ti]>=SEA&&!(typeof inBoat==='function'&&inBoat(e));
+      if(d.state==='idle'&&grounded&&zoom>=2.5){
+        const breath=Math.sin((frame+e.id*23)*Math.PI/90)*Math.min(0.72,zoom*0.12);
+        ctx.save();ctx.translate(0,-breath);
+        try{return old.apply(this,arguments);}finally{ctx.restore();}
+      }
       return old.apply(this,arguments);
     };}
   }catch(e){console.warn('[KB] people animation pass',e);}
